@@ -81,6 +81,12 @@ const RECENT_GAMES = 4;
 const RECENT_WEIGHT = 1.5;
 /** Games' worth of "prior" a player's average is pulled toward. Small samples don't top the list. */
 const SHRINK_GAMES = 3;
+/**
+ * A player with no games this season and no history (a backup who hasn't
+ * played) starts well below the shrink target, so a pile of unknowns can't
+ * outrank real starters who are merely below average.
+ */
+const UNKNOWN_SHARE = 0.6;
 /** How much next week's projection moves the needle. */
 const PROJECTION_WEIGHT = 0.2;
 
@@ -103,7 +109,7 @@ function seasonPpg(games: RankGame[]): { ppg: number; weight: number } {
  */
 export function expectedPpg(input: RankInput, fallbackPpg: number): number {
   const season = seasonPpg(input.games);
-  const prior = input.priorPpg ?? fallbackPpg;
+  const prior = input.priorPpg ?? (season.weight > 0 ? fallbackPpg : fallbackPpg * UNKNOWN_SHARE);
   const base = (season.ppg * season.weight + prior * SHRINK_GAMES) / (season.weight + SHRINK_GAMES);
   // A zero projection usually means a bye or an injury; availability covers injuries.
   const useProjection = input.projected !== null && input.projected > 0;

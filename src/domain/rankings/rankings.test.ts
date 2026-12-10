@@ -72,6 +72,15 @@ describe("rankPlayers", () => {
     expect(ranked.find((r) => r.playerId === "flash")!.posRank).toBeGreaterThan(3);
   });
 
+  it("ranks a starter with real games ahead of backups who haven't played", () => {
+    // 40 backup QBs with no games and no history must not bury a below-average starter.
+    const backups = Array.from({ length: 40 }, (_, i) => player(`bk${i}`, "QB", 0, { n: 0, projected: null }));
+    const ranked = rankPlayers([...pool(), ...backups, player("meh", "QB", 13.5, { n: 11 })]);
+    const meh = ranked.find((r) => r.playerId === "meh")!;
+    expect(meh.posRank).toBeLessThanOrEqual(33);
+    expect(ranked.filter((r) => r.playerId.startsWith("bk")).every((r) => r.posRank > meh.posRank)).toBe(true);
+  });
+
   it("leaves out free agents and inactive players", () => {
     const ranked = rankPlayers([player("fa", "WR", 20, { team: null }), player("gone", "WR", 20, { active: false }), player("ok", "WR", 5)]);
     expect(ranked.map((r) => r.playerId)).toEqual(["ok"]);
