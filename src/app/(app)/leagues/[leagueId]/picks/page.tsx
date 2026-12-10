@@ -17,6 +17,9 @@ import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Picks" };
 
+/** NFL games shown before "N more" (games you've picked always show). Other sections show in full. */
+const SHOWN = 4;
+
 export default function PicksPage({ params }: PageProps<"/leagues/[leagueId]/picks">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
@@ -63,6 +66,20 @@ async function Picks({ params }: { params: Promise<{ leagueId: string }> }) {
   const when = (iso: string) =>
     new Intl.DateTimeFormat("en-US", { timeZone: user.profile.time_zone, weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
+  const cardFor = (card: (typeof cards)[number]) => (
+    <PickCard
+      key={card.id}
+      leagueId={league.id}
+      card={card}
+      mine={mineByCard.get(card.id) ?? null}
+      locked={card.locked}
+      lockLabel={fill(c.locks, { when: when(card.locksAt) })}
+      maxAmount={maxAmount}
+      atLimit={usedThisWeek >= rules.maxOpenPicksPerWeek}
+      currency={currency}
+    />
+  );
+
   const sections = new Map<string, typeof cards>();
   for (const kind of ORDER) {
     const label = c.sections[kind];
@@ -94,31 +111,27 @@ async function Picks({ params }: { params: Promise<{ leagueId: string }> }) {
           <p className="text-muted">{c.noCards}</p>
         </Card>
       ) : (
-        [...sections].map(([label, list]) => (
-          <section key={label} className="space-y-2">
-            <h2 className="chyron flex items-center gap-1.5 text-faint">
-              <span aria-hidden>{"//"}</span>
-              {label}
-            </h2>
-            <div className="space-y-3">
-              {list.map((card) => {
-                return (
-                  <PickCard
-                    key={card.id}
-                    leagueId={league.id}
-                    card={card}
-                    mine={mineByCard.get(card.id) ?? null}
-                    locked={card.locked}
-                    lockLabel={fill(c.locks, { when: when(card.locksAt) })}
-                    maxAmount={maxAmount}
-                    atLimit={usedThisWeek >= rules.maxOpenPicksPerWeek}
-                    currency={currency}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        ))
+        [...sections].map(([label, list]) => {
+          const shown = list.filter((card, i) => card.kind !== "nfl_game" || i < SHOWN || mineByCard.has(card.id));
+          const rest = list.filter((card) => !shown.includes(card));
+          return (
+            <section key={label} className="space-y-2">
+              <h2 className="chyron flex items-center gap-1.5 text-faint">
+                <span aria-hidden>{"//"}</span>
+                {label}
+              </h2>
+              <div className="space-y-3">{shown.map(cardFor)}</div>
+              {rest.length ? (
+                <details className="group">
+                  <summary className="chyron cursor-pointer list-none border border-line px-3 py-2.5 text-center text-muted hover:text-text group-open:hidden">
+                    {fill(c.more, { n: String(rest.length) })}
+                  </summary>
+                  <div className="space-y-3">{rest.map(cardFor)}</div>
+                </details>
+              ) : null}
+            </section>
+          );
+        })
       )}
 
       {standings.length > 0 ? (

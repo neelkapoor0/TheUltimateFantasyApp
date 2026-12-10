@@ -89,12 +89,16 @@ export type Heat = "hot" | "cold" | null;
  * 🔥 or 🧊: the last three games against the season average. Needs a real
  * gap both in percent and in points, so a kicker going 6 → 8 isn't "on fire".
  */
+/** Tuned on real data: at 25% / 3 points, about 4 in 10 free-agent QBs were "on fire". */
+const HEAT_SHARE = 0.3;
+const HEAT_POINTS = 4;
+
 export function heat(v: Pick<Vibes, "avg" | "last3" | "games"> | null): { heat: Heat; delta: number } {
   if (!v || v.games < MIN_GAMES || v.avg <= 0) return { heat: null, delta: 0 };
   const delta = (v.last3 - v.avg) / v.avg;
   const gap = Math.abs(v.last3 - v.avg);
-  if (delta >= 0.25 && gap >= 3) return { heat: "hot", delta };
-  if (delta <= -0.25 && gap >= 3) return { heat: "cold", delta };
+  if (delta >= HEAT_SHARE && gap >= HEAT_POINTS) return { heat: "hot", delta };
+  if (delta <= -HEAT_SHARE && gap >= HEAT_POINTS) return { heat: "cold", delta };
   return { heat: null, delta };
 }
 

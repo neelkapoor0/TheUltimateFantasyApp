@@ -178,6 +178,7 @@ describe("player vibes", () => {
     expect(heat({ games: 6, avg: 12, last3: 18 }).heat).toBe("hot");
     expect(heat({ games: 6, avg: 12, last3: 7 }).heat).toBe("cold");
     expect(heat({ games: 6, avg: 6, last3: 8 }).heat).toBeNull(); // +33% but only 2 points
+    expect(heat({ games: 11, avg: 11.3, last3: 14.6 }).heat).toBeNull(); // +29%, 3.3 points: warm, not on fire
     expect(heat(null).heat).toBeNull();
   });
 });

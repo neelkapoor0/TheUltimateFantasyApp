@@ -37,6 +37,7 @@ export const picksCopy = {
   standingsHint: "{currency} in wallet plus what's on the line.",
   record: "{w}-{l}",
   home: "{n} picks open",
+  more: "{n} more",
   homeOne: "1 pick open",
   homeSub: "{balance} {currency} to play with",
   homeCta: "Make picks",

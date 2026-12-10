@@ -33,7 +33,6 @@ export function PickCard({ leagueId, card, mine, locked, lockLabel, maxAmount, a
   const [cancelState, cancelAction] = useActionState(cancelPick, idleState);
   const canPick = !locked && !mine && card.status === "open" && maxAmount > 0 && !atLimit;
   const chosen = card.options.find((o) => o.key === (mine?.option ?? choice));
-  const many = card.options.length > 2;
 
   return (
     <article className={cn("border bg-surface", mine ? "border-accent/60" : "border-line")}>
@@ -45,7 +44,7 @@ export function PickCard({ leagueId, card, mine, locked, lockLabel, maxAmount, a
         <span className={cn("chyron shrink-0 pt-1", locked ? "text-faint" : "text-accent")}>{locked ? c.locked : lockLabel}</span>
       </header>
 
-      <ul className={cn("gap-px border-y border-line bg-line", many ? "grid grid-cols-1" : "grid grid-cols-2")}>
+      <ul className="grid grid-cols-2 gap-px border-y border-line bg-line [&>li:last-child:nth-child(odd)]:col-span-2">
         {card.options.map((o) => {
           const picked = mine?.option === o.key;
           const selected = !mine && choice === o.key;
