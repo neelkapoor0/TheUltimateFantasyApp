@@ -8,7 +8,8 @@ import { autoDraft, type DraftablePlayer } from "@/domain/draft";
 import { optimalLineup } from "@/domain/lineup";
 import { flavorForReception } from "@/domain/rankings";
 import { roundRobin, startWeekRange } from "@/domain/schedule";
-import { defaultSettings, type Position } from "@/domain/settings";
+import { defaultSettings, parseSettings, type Position } from "@/domain/settings";
+import { fantasyPoints, type StatLine } from "@/domain/scoring/engine";
 
 // Emojis and colors come from the built-in presets (src/lib/avatars.ts), like real picks.
 const MANAGERS = [
@@ -30,7 +31,8 @@ const MANAGERS = [
 ];
 
 // 9 starters' worth plus depth: 15 of the default 17 spots, leaving room to add.
-const NEEDS: Record<Position, number> = { QB: 2, RB: 4, WR: 5, TE: 2, K: 1, DST: 1 };
+// 16 players: the ESPN roster's 9 starters + 7 bench.
+const NEEDS: Record<Position, number> = { QB: 2, RB: 5, WR: 5, TE: 2, K: 1, DST: 1 };
 
 /** Unwrap a Supabase result, failing loudly on errors. Writes return no data, so null is fine there. */
 type Result = { data: unknown; error: { message: string } | null };
@@ -253,4 +255,80 @@ export async function seedDemoTrade(db: SupabaseClient, seasonId: string, teamId
   if (done?.status !== "completed") throw new Error(`Demo trade did not go through: ${result ?? done?.status}`);
   must(await db.from("trades").update({ created_at: at, responded_at: at, processed_at: at }).eq("id", trade.id), "backdate trade");
   return trade.id;
+}
+
+/**
+ * Fake managers who actually set their lineups: for each week, every team in
+ * a demo league (one with demo-manager accounts) starts its best players by
+ * their average over the earlier weeks, and nobody on bye. Run before scoring
+ * those weeks (`pnpm replay --demo-lineups`). From `currentWeek` on, only the
+ * fake managers' teams are set, so your own team is yours to manage. Real
+ * leagues are never touched.
+ */
+export async function setDemoLineups(
+  db: SupabaseClient,
+  season: number,
+  weeks: number[],
+  playing: Map<number, Set<string>>,
+  { currentWeek = Infinity, managerPrefix = "demo-manager" }: { currentWeek?: number; managerPrefix?: string } = {},
+): Promise<number> {
+  const demoUsers: string[] = [];
+  for (let page = 1; ; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error(`list users: ${error.message}`);
+    demoUsers.push(...data.users.filter((u) => u.email?.startsWith(`${managerPrefix}-`)).map((u) => u.id));
+    if (data.users.length < 1000) break;
+  }
+  if (demoUsers.length === 0) return 0;
+  const managed = row<Array<{ season_id: string; team_id: string }>>(await db.from("team_managers").select("season_id, team_id").in("user_id", demoUsers), "demo teams");
+  const fakeTeams = new Set(managed.map((m) => m.team_id));
+  const seasonIds = [...new Set(managed.map((m) => m.season_id))];
+  const seasons = row<Array<{ id: string; settings: unknown }>>(
+    await db.from("league_seasons").select("id, settings").in("id", seasonIds.length ? seasonIds : ["00000000-0000-0000-0000-000000000000"]).eq("season", season),
+    "demo seasons",
+  );
+  let written = 0;
+  for (const s of seasons) {
+    const parsed = parseSettings(s.settings);
+    if (!parsed.ok) continue;
+    const settings = parsed.settings;
+    const roster = row<Array<{ team_id: string; player_id: string; nfl_players: { position: Position; team: string | null } }>>(
+      await db.from("roster_entries").select("team_id, player_id, nfl_players!inner(position, team)").eq("season_id", s.id),
+      "demo rosters",
+    );
+    const ids = [...new Set(roster.map((r) => r.player_id))];
+    const points = new Map<string, Map<number, number>>();
+    for (let from = 0; ; from += 1000) {
+      const stats = row<Array<{ player_id: string; week: number; stats: StatLine }>>(
+        await db.from("player_game_stats").select("player_id, week, stats").eq("season", season).in("player_id", ids).range(from, from + 999),
+        "demo stats",
+      );
+      const pos = new Map(roster.map((r) => [r.player_id, r.nfl_players.position]));
+      for (const st of stats) {
+        const byWeek = points.get(st.player_id) ?? new Map<number, number>();
+        byWeek.set(st.week, fantasyPoints(st.stats, settings.scoring, pos.get(st.player_id)));
+        points.set(st.player_id, byWeek);
+      }
+      if (stats.length < 1000) break;
+    }
+    const teams = [...new Set(roster.map((r) => r.team_id))];
+    for (const week of weeks) {
+      const onField = playing.get(week) ?? new Set<string>();
+      for (const teamId of teams) {
+        if (week >= currentWeek && !fakeTeams.has(teamId)) continue;
+        const pool = roster
+          .filter((r) => r.team_id === teamId)
+          .map((r) => {
+            const earlier = [...(points.get(r.player_id) ?? new Map<number, number>())].filter(([w]) => w < week).map(([, p]) => p);
+            const avg = earlier.length ? earlier.reduce((a, b) => a + b, 0) / earlier.length : 5;
+            return { playerId: r.player_id, position: r.nfl_players.position, points: r.nfl_players.team && onField.has(r.nfl_players.team) ? avg : 0 };
+          });
+        const lineup = optimalLineup(pool, settings.roster.slots).map((a) => ({ team_id: teamId, season_id: s.id, week, player_id: a.playerId, slot: a.slot }));
+        must(await db.from("lineup_entries").delete().eq("team_id", teamId).eq("week", week), "clear lineup");
+        must(await db.from("lineup_entries").insert(lineup), "demo lineup");
+        written++;
+      }
+    }
+  }
+  return written;
 }

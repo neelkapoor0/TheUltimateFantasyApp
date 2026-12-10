@@ -16,8 +16,8 @@
  * Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local.
  */
 import { createClient } from "@supabase/supabase-js";
-import { seasonForDate } from "@/domain/nfl/calendar";
-import { row, seedDemoLeague, seedDemoTrade } from "./lib/demo-league";
+import { currentWeek, seasonForDate } from "@/domain/nfl/calendar";
+import { row, seedDemoLeague, seedDemoTrade, setDemoLineups } from "./lib/demo-league";
 
 function arg(name: string): number | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -58,6 +58,16 @@ async function main() {
     const kick = row<{ kickoff: string }>(await db.from("nfl_games").select("kickoff").eq("season", season).eq("week", 7).order("kickoff").limit(1).single(), "week 7");
     const at = new Date(Date.parse(kick.kickoff) - 2 * 86400_000).toISOString();
     await seedDemoTrade(db, league.current_season_id, teams.map((t) => t.id), season, at);
+    // The trade clears the moved players from this week's lineups: fake managers re-set theirs.
+    const games = row<Array<{ week: number; kickoff: string; status: "scheduled" | "in_progress" | "final"; home_team: string; away_team: string; season: number }>>(
+      await db.from("nfl_games").select("season, week, kickoff, status, home_team, away_team").eq("season", season),
+      "games",
+    );
+    const current = currentWeek(games.map((g) => ({ season: g.season, week: g.week, kickoff: g.kickoff, status: g.status, homeTeam: g.home_team, awayTeam: g.away_team })));
+    if (current) {
+      const playing = new Set(games.filter((g) => g.week === current).flatMap((g) => [g.home_team, g.away_team]));
+      await setDemoLineups(db, season, [current], new Map([[current, playing]]), { currentWeek: current });
+    }
     console.log(`✓ Added a finished trade dated ${at.slice(0, 10)}. Open /leagues/${leagueId}/trades.`);
     return;
   }

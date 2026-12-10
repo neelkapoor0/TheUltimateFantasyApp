@@ -6,17 +6,19 @@
  *   pnpm replay --season 2026 --through 10    # weeks 1-10
  *   pnpm replay --season 2026 --week 5        # just week 5
  *   pnpm replay --projections                 # also build each week's projections
+ *   pnpm replay --through 13 --demo-lineups   # demo teams set their best lineup each week first
  *   STATS_PROVIDER=fixture pnpm replay --now 2026-10-20T12:00:00Z
  *                                             # synthetic data on a moved clock
  *
  * Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local.
  */
 import { createClient } from "@supabase/supabase-js";
-import { finishedWeeks, seasonForDate } from "@/domain/nfl/calendar";
+import { currentWeek, finishedWeeks, seasonForDate } from "@/domain/nfl/calendar";
 import { getProviders } from "@/providers";
 import { scoreLeagues } from "@/server/jobs/league-scoring";
 import { computeProjections, runJob, syncSchedule, syncStats } from "@/server/jobs/nfl-sync";
 import { supabaseLeagueStore, supabaseNflStore } from "@/server/jobs/supabase-store";
+import { setDemoLineups } from "./lib/demo-league";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -66,6 +68,20 @@ async function main() {
   await step("stats", () => syncStats(store, providers, season, weeks, now));
   if (process.argv.includes("--projections")) {
     for (const w of weeks) await step(`projections wk ${w}`, () => computeProjections(store, season, w));
+  }
+  if (process.argv.includes("--demo-lineups")) {
+    const playing = new Map<number, Set<string>>();
+    for (const g of await store.listGames(season)) {
+      const set = playing.get(g.week) ?? new Set<string>();
+      set.add(g.homeTeam);
+      set.add(g.awayTeam);
+      playing.set(g.week, set);
+    }
+    const games = await store.listGames(season);
+    const current = currentWeek(games) ?? Math.max(...weeks) + 1;
+    // The upcoming week too, so fake managers don't start players on bye.
+    const target = [...new Set([...weeks, current])];
+    await step("demo lineups", async () => ({ message: `Set ${await setDemoLineups(db, season, target, playing, { currentWeek: current })} demo team-weeks to their best lineup.` }));
   }
   await step("score", async () => scoreLeagues(supabaseLeagueStore(db), await store.listGames(season), season, { weeks, now }));
   process.exit(0);
