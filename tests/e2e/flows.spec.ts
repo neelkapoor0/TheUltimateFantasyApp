@@ -135,6 +135,14 @@ test.describe("live draft", () => {
     await expect(page.getByRole("heading", { name: "Draft lobby" })).toBeVisible();
     await expect(page.getByText(/Snake · 16 rounds · 30s per pick/)).toBeVisible();
     await expect(page.getByText(/16 rounds · about \d+ min/)).toBeVisible();
+    // A smaller bench makes a shorter draft; put it back afterwards.
+    await page.getByRole("button", { name: "Fewer Bench spots" }).click();
+    await expect(page.getByText("Fewer bench spots, shorter draft: 15 rounds.")).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Snake · 15 rounds · 30s per pick/)).toBeVisible();
+    await page.getByRole("button", { name: "More Bench spots" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Snake · 16 rounds · 30s per pick/)).toBeVisible();
     await page.screenshot({ path: ".diag/shots/draft-lobby.png", fullPage: true });
     await page.getByRole("button", { name: "Start the draft now" }).click();
 

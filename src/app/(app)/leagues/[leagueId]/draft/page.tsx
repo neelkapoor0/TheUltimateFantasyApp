@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { fill } from "@/copy/en";
 import { draftCopy } from "@/copy/draft";
 import { startWeekRange } from "@/domain/schedule";
+import { rosterSize } from "@/domain/settings";
 import { cn } from "@/lib/cn";
 import { requireOnboardedUser } from "@/server/auth";
 import { ShareButton } from "@/components/social/share-button";
@@ -16,6 +17,7 @@ import { moveDraftOrder, pauseDraft, resumeDraft, setAutopilot, startDraft, undo
 import { BroadcastTitle } from "@/components/broadcast/broadcast-title";
 import { Confetti } from "@/components/broadcast/confetti";
 import { DraftRoom, type RoomTeam } from "@/components/draft/draft-room";
+import { BenchSizeForm } from "@/components/draft/bench-size-form";
 import { DraftTimeForm } from "@/components/draft/draft-time-form";
 import { ActionButton } from "@/components/leagues/action-form";
 import { TeamLogo } from "@/components/leagues/team-logo";
@@ -93,7 +95,8 @@ async function Draft({ params }: { params: Promise<{ leagueId: string }> }) {
 
 async function Lobby({ league, draft, timeZone }: { league: LeagueDetail; draft: DraftInfo | null; timeZone: string }) {
   const s = league.settings.draft;
-  const rounds = draft?.rounds ?? Object.entries(league.settings.roster.slots).reduce((n, [k, v]) => n + (k === "IR" ? 0 : v), 0);
+  // From settings, not the stored draft: rounds are recalculated when the draft starts.
+  const rounds = rosterSize(league.settings.roster.slots);
   const order = draft?.teamOrder.length ? draft.teamOrder : league.teams.map((t) => t.id);
   const auto = new Set(draft?.clock.autoTeams ?? []);
   const startsAt = draft?.clock.startsAt ?? null;
@@ -129,6 +132,7 @@ async function Lobby({ league, draft, timeZone }: { league: LeagueDetail; draft:
             </>
           ) : null}
         </p>
+        {league.isAdmin ? <BenchSizeForm key={league.settings.roster.slots.BENCH} leagueId={league.id} roster={league.settings.roster} /> : null}
         {startsAt ? <p className="text-xs text-faint">{draftCopy.lobby.startsSoon}</p> : null}
         {league.isAdmin ? <DraftTimeForm leagueId={league.id} seasonId={league.seasonId} current={startsAt} /> : <p className="text-sm text-muted">{draftCopy.lobby.waiting}</p>}
       </Card>
