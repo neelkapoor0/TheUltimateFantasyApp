@@ -7,12 +7,12 @@ export function BroadcastTitle({ kicker, title, right, className }: { kicker?: R
     <header className={cn("flex items-end justify-between gap-3", className)}>
       <div className="min-w-0">
         {kicker ? (
-          <p className="chyron flex items-center gap-2 text-accent">
-            <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-accent" />
+          <p className="chyron mb-1 flex items-center gap-1.5 text-accent">
+            <span aria-hidden>{"//"}</span>
             {kicker}
           </p>
         ) : null}
-        <h1 className="truncate font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{title}</h1>
+        <h1 className="headline truncate text-5xl">{title}</h1>
       </div>
       {right ? <div className="shrink-0">{right}</div> : null}
     </header>

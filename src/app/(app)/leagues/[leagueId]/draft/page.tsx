@@ -143,7 +143,7 @@ async function Lobby({ league, draft, timeZone }: { league: LeagueDetail; draft:
                     <span className="block truncate text-sm font-semibold">{t.name}</span>
                     <span className="block truncate text-[11px] text-muted">{managed ? t.managers.map((m) => m.display_name).join(", ") : draftCopy.lobby.noManager}</span>
                   </span>
-                  {auto.has(t.id) || !managed ? <span className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase text-gold">{draftCopy.lobby.autopilot}</span> : null}
+                  {auto.has(t.id) || !managed ? <span className="shrink-0 rounded-sm bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase text-gold">{draftCopy.lobby.autopilot}</span> : null}
                 </div>
                 {canToggle || league.isAdmin ? (
                   <div className="flex items-center justify-end gap-1 pl-7">

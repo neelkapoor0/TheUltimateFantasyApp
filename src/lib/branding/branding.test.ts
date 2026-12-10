@@ -13,7 +13,7 @@ describe("contrastText", () => {
 describe("resolveBranding", () => {
   it("falls back to env defaults when nothing is saved", () => {
     const b = resolveBranding(null);
-    expect(b.appName).toBe("Fantasy League");
+    expect(b.appName).toBe("SZN");
     expect(b.currencyName).toBe("Coins");
     expect(b.photoUploadsEnabled).toBe(false);
   });

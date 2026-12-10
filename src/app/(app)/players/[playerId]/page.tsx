@@ -101,7 +101,7 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
                     <span className={o.mine ? "font-semibold text-accent" : "text-muted"}>{o.mine ? "Your team" : o.team.name}</span>
                   </span>
                 ) : (
-                  <Link href={`/leagues/${o.leagueId}/players?q=${encodeURIComponent(player.full_name)}`} className="rounded-full bg-accent/15 px-3 py-1 text-xs font-bold text-accent">
+                  <Link href={`/leagues/${o.leagueId}/players?q=${encodeURIComponent(player.full_name)}`} className="rounded-sm bg-accent/15 px-3 py-1 text-xs font-bold text-accent">
                     Available
                   </Link>
                 )}
@@ -144,9 +144,9 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
                     {g.opponent ? `${c.vs} ${g.opponent}` : "–"}
                     <span className="ml-2 font-normal text-muted">{summarizeLine(g.stats, player.position)}</span>
                   </span>
-                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-3">
+                  <span className="mt-1 block h-1 overflow-hidden rounded-sm bg-surface-3">
                     <span
-                      className={`block h-full rounded-full ${points[i] === best && best > 0 ? "bg-gold" : "bg-accent/70"}`}
+                      className={`block h-full rounded-sm ${points[i] === best && best > 0 ? "bg-gold" : "bg-accent/70"}`}
                       style={{ width: `${best > 0 ? Math.max(3, (Math.max(0, points[i]) / best) * 100) : 0}%` }}
                     />
                   </span>

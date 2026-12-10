@@ -77,8 +77,8 @@ export function Toggle({
       </span>
       <span className="relative mt-1 inline-flex shrink-0">
         <input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" />
-        <span className="h-7 w-12 rounded-full bg-surface-3 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
-        <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-text transition peer-checked:translate-x-5 peer-checked:bg-accent-contrast" />
+        <span className="h-7 w-12 rounded-sm bg-surface-3 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent" />
+        <span className="absolute left-1 top-1 h-5 w-5 rounded-sm bg-text transition peer-checked:translate-x-5 peer-checked:bg-accent-contrast" />
       </span>
     </label>
   );

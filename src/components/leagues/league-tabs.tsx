@@ -8,8 +8,8 @@ import { cn } from "@/lib/cn";
 export function LeagueTabs({ tabs }: { tabs: Array<{ href: string; label: string; exact?: boolean }> }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="League" className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none]">
-      <ul className="flex gap-2">
+    <nav aria-label="League" className="no-scrollbar -mx-5 overflow-x-auto border-b border-line px-5">
+      <ul className="flex gap-5">
         {tabs.map((tab) => {
           const active = tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
@@ -18,8 +18,8 @@ export function LeagueTabs({ tabs }: { tabs: Array<{ href: string; label: string
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition",
-                  active ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text",
+                  "relative inline-flex h-10 items-center whitespace-nowrap font-display text-lg font-extrabold uppercase tracking-wide transition",
+                  active ? "text-text after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-accent" : "text-faint hover:text-text",
                 )}
               >
                 {tab.label}

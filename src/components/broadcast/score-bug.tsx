@@ -49,17 +49,15 @@ export function ScoreBug({
   const body = (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[var(--radius-card)] border bg-gradient-to-b from-surface-2 to-surface sheen",
-        status === "live" ? "border-live/40" : "border-line",
+        "relative overflow-hidden rounded-sm border bg-surface",
+        status === "live" ? "border-live" : "border-line",
         className,
       )}
     >
-      {/* Team-color wash from each side, like a broadcast split screen. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-25"
-        style={{ background: `linear-gradient(90deg, ${home.color}55, transparent 45%, transparent 55%, ${away?.color ?? "transparent"}55)` }}
-      />
+      {/* Team colors as hard edge bars, like a broadcast split screen. */}
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: home.color }} />
+      {away ? <span aria-hidden className="absolute inset-y-0 right-0 w-1" style={{ background: away.color }} /> : null}
+      {status === "live" ? <div aria-hidden className="stripes absolute inset-x-0 top-0 h-9" /> : null}
       <div className={cn("relative space-y-3", size === "lg" ? "p-5" : "p-3.5")}>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 truncate chyron text-faint">{kicker}</div>
@@ -77,13 +75,18 @@ export function ScoreBug({
           )}
         </div>
         {chance !== null && !final && away ? <WinChanceBar home={chance} homeColor={home.color} awayColor={away.color} /> : null}
-        {line ? <p className={cn("border-t border-line/70 pt-2.5 text-[13px] text-muted", size === "lg" && "text-sm")}>{line}</p> : null}
+        {line ? (
+          <p className={cn("flex gap-2 border-t border-line pt-2.5 text-[13px] text-muted", size === "lg" && "text-sm")}>
+            <span aria-hidden className="font-mono font-bold text-accent">{"//"}</span>
+            <span>{line}</span>
+          </p>
+        ) : null}
       </div>
     </div>
   );
 
   return href ? (
-    <Link href={href} className="block transition active:scale-[0.99]">
+    <Link href={href} className="block transition hover:-translate-y-px active:translate-y-px">
       {body}
     </Link>
   ) : (
@@ -112,21 +115,21 @@ function Side({
       <div className={cn("flex items-center gap-2", align === "right" && "flex-row-reverse")}>
         <TeamLogo emoji={team.emoji} color={team.color} size={logo} label={team.name} />
         <div className="min-w-0">
-          <p className={cn("truncate font-semibold leading-tight", size === "lg" ? "text-[15px]" : "text-sm", team.mine && "text-accent")}>{team.name}</p>
-          {team.record ? <p className="text-[11px] font-semibold text-faint">{team.record}</p> : null}
+          <p className={cn("truncate font-display font-extrabold uppercase leading-tight tracking-wide", size === "lg" ? "text-lg" : "text-base", team.mine && "text-accent")}>{team.name}</p>
+          {team.record ? <p className="font-mono text-[11px] font-semibold text-faint">{team.record}</p> : null}
         </div>
       </div>
       <p
         className={cn(
           "score",
-          size === "lg" ? "text-5xl" : "text-3xl",
-          winner ? "text-gold drop-shadow-[0_0_14px_rgb(252_211_77/0.35)]" : dim ? "text-muted" : "text-text",
+          size === "lg" ? "text-6xl" : "text-4xl",
+          winner ? "text-gold" : dim ? "text-faint" : "text-text",
         )}
       >
         {status === "upcoming" ? <span className="text-muted">{team.projected.toFixed(1)}</span> : <CountUp value={team.points} decimals={1} />}
       </p>
-      <p className="text-[11px] font-semibold text-faint">
-        {status === "upcoming" ? "Projected" : status === "live" ? `Proj ${team.projected.toFixed(1)}` : winner ? "Winner" : " "}
+      <p className={cn("chyron", winner ? "text-gold" : "text-faint")}>
+        {status === "upcoming" ? "Projected" : status === "live" ? `Proj ${team.projected.toFixed(1)}` : winner ? "W ✓" : dim ? "L" : " "}
       </p>
     </div>
   );

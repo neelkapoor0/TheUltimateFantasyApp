@@ -102,7 +102,7 @@ async function Lineup({
                 <Link
                   href={`${base}?week=${week}&team=${t.id}`}
                   aria-current={t.id === team.id ? "page" : undefined}
-                  className={`inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold ${t.id === team.id ? "bg-surface-3 text-text" : "bg-surface-2 text-muted"}`}
+                  className={`inline-flex h-8 items-center whitespace-nowrap rounded-sm px-3 text-xs font-semibold ${t.id === team.id ? "bg-surface-3 text-text" : "bg-surface-2 text-muted"}`}
                 >
                   {t.logo_emoji} {t.name}
                 </Link>

@@ -93,7 +93,7 @@ async function LeaguePlayers({
     ? fill(done === "add" ? txCopy.players.added : done === "drop" ? txCopy.players.dropped : txCopy.players.claimed, { player: flashPlayer })
     : null;
   const chip = (active: boolean) =>
-    cn("inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition", active ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text");
+    cn("inline-flex h-9 items-center whitespace-nowrap rounded-sm px-4 text-sm font-semibold transition", active ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text");
 
   return (
     <div className="space-y-5">
@@ -102,7 +102,7 @@ async function LeaguePlayers({
         title={txCopy.players.title}
         right={
           myTeam ? (
-            <span className={cn("rounded-full px-3 py-1 text-xs font-bold", rosterFull ? "bg-warning/15 text-warning" : "bg-surface-2 text-muted")}>
+            <span className={cn("rounded-sm px-3 py-1 text-xs font-bold", rosterFull ? "bg-warning/15 text-warning" : "bg-surface-2 text-muted")}>
               {fill(txCopy.players.rosterCount, { count: String(myRoster.length), limit: String(limit) })}
             </span>
           ) : null
@@ -218,13 +218,13 @@ async function LeaguePlayers({
           ))}
         </ul>
       </nav>
-      <nav aria-label="Sort" className="flex w-fit rounded-full bg-surface-2 p-1">
+      <nav aria-label="Sort" className="flex w-fit rounded-sm bg-surface-2 p-1">
         {(["projected", "points", "rank"] as const).map((s) => (
           <Link
             key={s}
             href={href({ sort: s, page: 0 })}
             aria-current={sort === s ? "true" : undefined}
-            className={cn("rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide", sort === s ? "bg-accent text-accent-contrast" : "text-muted")}
+            className={cn("rounded-sm px-3 py-1.5 text-xs font-bold uppercase tracking-wide", sort === s ? "bg-accent text-accent-contrast" : "text-muted")}
           >
             {playerCopy.sort[s]}
           </Link>
@@ -262,7 +262,7 @@ async function LeaguePlayers({
                   action = (
                     <Link
                       href={`/leagues/${league.id}/trades/new?with=${owner}&get=${encodeURIComponent(p.id)}`}
-                      className="inline-flex h-8 items-center rounded-full bg-surface-2 px-3 text-xs font-bold uppercase tracking-wide text-muted hover:text-text"
+                      className="inline-flex h-8 items-center rounded-sm bg-surface-2 px-3 text-xs font-bold uppercase tracking-wide text-muted hover:text-text"
                     >
                       {txCopy.players.trade}
                     </Link>

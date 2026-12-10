@@ -45,8 +45,8 @@ export function Switch({
           onChange={(e) => onChange(e.target.checked)}
           className="peer sr-only"
         />
-        <span className="h-7 w-12 rounded-full bg-surface-3 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-disabled:opacity-50" />
-        <span className="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full bg-text transition peer-checked:translate-x-5 peer-checked:bg-accent-contrast" />
+        <span className="h-7 w-12 rounded-sm bg-surface-3 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-disabled:opacity-50" />
+        <span className="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-sm bg-text transition peer-checked:translate-x-5 peer-checked:bg-accent-contrast" />
       </span>
     </Row>
   );
@@ -238,7 +238,7 @@ function StepButton({ children, onClick, disabled, label }: { children: ReactNod
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-3 text-lg font-bold transition hover:brightness-125 disabled:opacity-30"
+      className="flex h-9 w-9 items-center justify-center rounded-sm bg-surface-3 text-lg font-bold transition hover:brightness-125 disabled:opacity-30"
     >
       {children}
     </button>

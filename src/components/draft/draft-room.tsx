@@ -222,7 +222,7 @@ export function DraftRoom({
         ) : null}
         {isAdmin && clock.status === "live" ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={autopick} disabled={pending} className="h-8 rounded-full bg-surface-2 px-3 text-xs font-bold uppercase tracking-wide text-muted hover:text-text disabled:opacity-50">
+            <button type="button" onClick={autopick} disabled={pending} className="h-8 rounded-sm bg-surface-2 px-3 text-xs font-bold uppercase tracking-wide text-muted hover:text-text disabled:opacity-50">
               {draftCopy.room.autopick}
             </button>
           </div>
@@ -232,14 +232,14 @@ export function DraftRoom({
 
       {tickerItems.length > 0 ? <Ticker items={tickerItems} label={draftCopy.room.recentPicks} /> : null}
 
-      <nav aria-label="Draft room" className="flex rounded-full bg-surface-2 p-1">
+      <nav aria-label="Draft room" className="flex rounded-sm bg-surface-2 p-1">
         {(Object.keys(draftCopy.room.tabs) as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
             aria-pressed={tab === t}
-            className={cn("flex-1 rounded-full py-2 text-xs font-bold uppercase tracking-wide", tab === t ? "bg-accent text-accent-contrast" : "text-muted")}
+            className={cn("flex-1 rounded-sm py-2 text-xs font-bold uppercase tracking-wide", tab === t ? "bg-accent text-accent-contrast" : "text-muted")}
           >
             {draftCopy.room.tabs[t]}
             {t === "queue" && queue.length > 0 ? ` (${queue.length})` : null}
@@ -265,7 +265,7 @@ export function DraftRoom({
                   type="button"
                   onClick={() => setPos(p)}
                   aria-pressed={pos === p}
-                  className={cn("h-9 shrink-0 rounded-full px-4 text-sm font-semibold", pos === p ? "bg-text text-bg" : "bg-surface-2 text-muted")}
+                  className={cn("h-9 shrink-0 rounded-sm px-4 text-sm font-semibold", pos === p ? "bg-text text-bg" : "bg-surface-2 text-muted")}
                 >
                   {p === "" ? draftCopy.room.all : p === "DST" ? "D/ST" : p}
                 </button>
@@ -292,7 +292,7 @@ export function DraftRoom({
                     <button
                       type="button"
                       onClick={() => toggleQueue(p.id)}
-                      className={cn("h-8 shrink-0 rounded-full px-2.5 text-[11px] font-bold uppercase", queue.includes(p.id) ? "bg-gold/15 text-gold" : "bg-surface-2 text-muted")}
+                      className={cn("h-8 shrink-0 rounded-sm px-2.5 text-[11px] font-bold uppercase", queue.includes(p.id) ? "bg-gold/15 text-gold" : "bg-surface-2 text-muted")}
                     >
                       {queue.includes(p.id) ? draftCopy.room.queued : draftCopy.room.queueAdd}
                     </button>
@@ -302,7 +302,7 @@ export function DraftRoom({
                       type="button"
                       onClick={() => draft(p.id)}
                       disabled={pending}
-                      className="h-8 shrink-0 rounded-full bg-accent px-3 text-xs font-bold uppercase tracking-wide text-accent-contrast disabled:opacity-50"
+                      className="h-8 shrink-0 rounded-sm bg-accent px-3 text-xs font-bold uppercase tracking-wide text-accent-contrast disabled:opacity-50"
                     >
                       {draftCopy.room.draft}
                     </button>
@@ -327,17 +327,17 @@ export function DraftRoom({
                   <span className="score w-5 text-center text-faint">{i + 1}</span>
                   {p ? <PositionBadge position={p.position} /> : null}
                   <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold", gone && "line-through")}>{p?.name ?? id}</span>
-                  <button type="button" onClick={() => moveQueue(id, -1)} aria-label="Move up" className="h-8 w-8 rounded-full bg-surface-2 text-muted">
+                  <button type="button" onClick={() => moveQueue(id, -1)} aria-label="Move up" className="h-8 w-8 rounded-sm bg-surface-2 text-muted">
                     ↑
                   </button>
-                  <button type="button" onClick={() => moveQueue(id, 1)} aria-label="Move down" className="h-8 w-8 rounded-full bg-surface-2 text-muted">
+                  <button type="button" onClick={() => moveQueue(id, 1)} aria-label="Move down" className="h-8 w-8 rounded-sm bg-surface-2 text-muted">
                     ↓
                   </button>
-                  <button type="button" onClick={() => toggleQueue(id)} className="h-8 rounded-full px-2 text-xs font-semibold text-muted">
+                  <button type="button" onClick={() => toggleQueue(id)} className="h-8 rounded-sm px-2 text-xs font-semibold text-muted">
                     {draftCopy.room.remove}
                   </button>
                   {canPick && !gone ? (
-                    <button type="button" onClick={() => draft(id)} disabled={pending} className="h-8 rounded-full bg-accent px-3 text-xs font-bold uppercase text-accent-contrast">
+                    <button type="button" onClick={() => draft(id)} disabled={pending} className="h-8 rounded-sm bg-accent px-3 text-xs font-bold uppercase text-accent-contrast">
                       {draftCopy.room.draft}
                     </button>
                   ) : null}
@@ -386,7 +386,7 @@ function AutopilotBanner({ leagueId, teamId }: { leagueId: string; teamId: strin
             router.refresh();
           })
         }
-        className="h-8 shrink-0 rounded-full bg-gold px-3 text-xs font-bold uppercase text-bg"
+        className="h-8 shrink-0 rounded-sm bg-gold px-3 text-xs font-bold uppercase text-bg"
       >
         {draftCopy.room.takeControl}
       </button>

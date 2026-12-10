@@ -57,7 +57,7 @@ export function TradeCard({
     >
       <header className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider", STATUS_TONE[trade.status])}>
+          <span className={cn("rounded-sm px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider", STATUS_TONE[trade.status])}>
             {txCopy.trades.status[trade.status]}
           </span>
           <time dateTime={trade.createdAt} className="text-[11px] text-faint">
@@ -116,7 +116,7 @@ export function TradeCard({
             <ActionButton action={respondTrade} fields={{ ...fields, accept: "0" }} label={txCopy.trades.reject} variant="ghost" />
             <Link
               href={`/leagues/${league.id}/trades/new?with=${trade.proposerTeamId}&counter=${trade.id}`}
-              className="inline-flex h-9 items-center rounded-full bg-surface-2 px-4 text-sm font-semibold text-text"
+              className="inline-flex h-9 items-center rounded-sm bg-surface-2 px-4 text-sm font-semibold text-text"
             >
               {txCopy.trades.counter}
             </Link>

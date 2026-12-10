@@ -54,9 +54,9 @@ export function SectionForm({
           {summary ? <span className="block truncate text-sm text-muted">{summary}</span> : null}
         </span>
         {lockReason ? (
-          <span className="rounded-full bg-surface-3 px-2.5 py-1 text-xs font-bold text-muted">🔒 {leagueCopy.settings.locked}</span>
+          <span className="rounded-sm bg-surface-3 px-2.5 py-1 text-xs font-bold text-muted">🔒 {leagueCopy.settings.locked}</span>
         ) : dirty ? (
-          <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-label="Unsaved changes" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-accent" aria-label="Unsaved changes" />
         ) : null}
         <svg aria-hidden className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-180" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m5 8 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />

@@ -602,7 +602,7 @@ export function ScheduleEditor({ ctx, saved, teamCount }: { ctx: EditorContext; 
         {unused.length ? (
           <div className="flex flex-wrap gap-2">
             {unused.map((t: Tiebreaker) => (
-              <button key={t} type="button" onClick={() => set({ tiebreakers: [...value.tiebreakers, t] })} className="rounded-full bg-surface-2 px-3 py-1.5 text-sm font-semibold text-accent">
+              <button key={t} type="button" onClick={() => set({ tiebreakers: [...value.tiebreakers, t] })} className="rounded-sm bg-surface-2 px-3 py-1.5 text-sm font-semibold text-accent">
                 + {TIEBREAKER_LABELS[t]}
               </button>
             ))}

@@ -18,7 +18,7 @@ export function Avatar({
     <span
       role="img"
       aria-label={label ?? "avatar"}
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full ring-2 ring-black/20", className)}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-sm ring-2 ring-black/20", className)}
       style={{ background: color, width: size, height: size, fontSize: Math.round(size * 0.55) }}
     >
       {emoji}
