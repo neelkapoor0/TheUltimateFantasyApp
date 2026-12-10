@@ -1,0 +1,43 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results
+/playwright-report
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+.pnpm-debug.log*
+
+# env files: never commit secrets. Only the documented example is tracked.
+.env*
+!.env.example
+supabase/.env
+supabase/signing_keys.json
+
+# local data downloaded from providers (never redistribute provider data)
+/data/
+/.cache/
+
+# local one-off diagnostics and e2e artifacts
+/.diag/
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/
+
+# vercel
+.vercel

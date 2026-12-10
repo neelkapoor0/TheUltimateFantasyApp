@@ -1,0 +1,59 @@
+{
+  "name": "fantasy-league",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "dev:lan": "next dev --hostname 0.0.0.0",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:db:strict": "DB_DEFAULT_GRANTS=0 vitest run tests/db",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:push": "supabase db push --remote",
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
+    "seed:demo": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-demo.ts",
+    "replay": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/replay.ts",
+    "sync:nfl": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/sync-nfl.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
+    "e2e:setup": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/e2e-setup.ts",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "16.5.1",
+    "obscenity": "^0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "supabase": "^3.5.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.4.1",
+  "description": "Open-source, self-hostable fantasy football for friend leagues. Teen-safe, fake coins only.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}

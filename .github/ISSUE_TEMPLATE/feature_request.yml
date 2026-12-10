@@ -1,0 +1,21 @@
+name: Feature idea
+description: Suggest something new (fun league features welcome!)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would your league love it?
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: It doesn't involve real money, buying anything, or gambling-style mechanics
+          required: true
