@@ -353,7 +353,7 @@ export async function picksFeedCard(league: LeagueDetail, currency: string, inst
     key: `${league.id}-picks`,
     kicker: league.name,
     big: String(left),
-    title: fill(picksCopy.home, { n: String(left) }),
+    title: left === 1 ? picksCopy.homeOne : fill(picksCopy.home, { n: String(left) }),
     sub: fill(picksCopy.homeSub, { balance: String(balance), currency }),
     tone: "accent",
     href: `/leagues/${league.id}/picks`,

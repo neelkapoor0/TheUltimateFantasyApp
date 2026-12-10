@@ -81,19 +81,19 @@ export function TradeCard({
 
       <div className="grid grid-cols-2 gap-3">
         {sides.map(({ team: t, gets }) => (
-          <div key={t?.id ?? "x"} className="min-w-0 rounded-2xl bg-surface-2/70 p-3">
+          <div key={t?.id ?? "x"} className="flex min-w-0 flex-col rounded-2xl bg-surface-2/70 p-3">
             <div className="mb-2 flex items-start justify-between gap-2">
-              <p className="chyron line-clamp-2 break-words text-muted">{fill(txCopy.trades.gives, { team: t?.name ?? "" })}</p>
+              <p className="chyron line-clamp-3 min-w-0 break-words text-muted">{fill(txCopy.trades.gives, { team: t?.name ?? "" })}</p>
               {receipt && t ? <GradeBox grade={receipt.grades[t.id]} /> : null}
             </div>
             {gets.length === 0 ? (
               <p className="text-sm text-faint">{txCopy.trades.nothing}</p>
             ) : (
-              <ul className="space-y-1.5">
+              <ul className="mb-2 space-y-1.5">
                 {gets.map((i) => (
                   <li key={i.playerId} className="flex min-w-0 items-center gap-2">
                     <PositionBadge position={i.position} />
-                    <Link href={`/players/${i.playerId}`} className="truncate text-sm font-semibold hover:underline">
+                    <Link href={`/players/${i.playerId}`} className="line-clamp-2 min-w-0 break-words text-sm font-semibold leading-tight hover:underline">
                       {i.name}
                     </Link>
                   </li>
@@ -101,7 +101,7 @@ export function TradeCard({
               </ul>
             )}
             {receipt && t && receipt.fromWeek !== null ? (
-              <p className="mt-2 border-t border-line pt-2 text-[11px] text-muted">
+              <p className="mt-auto border-t border-line pt-2 text-[11px] text-muted">
                 {fill(txCopy.trades.since, { week: String(receipt.fromWeek) })}{" "}
                 <span className="score text-base text-text">{(receipt.since[t.id] ?? 0).toFixed(1)}</span>
               </p>

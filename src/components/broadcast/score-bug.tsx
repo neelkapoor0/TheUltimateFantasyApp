@@ -115,7 +115,7 @@ function Side({
       <div className={cn("flex items-center gap-2", align === "right" && "flex-row-reverse")}>
         <TeamLogo emoji={team.emoji} color={team.color} size={logo} label={team.name} />
         <div className="min-w-0">
-          <p className={cn("truncate font-display font-extrabold uppercase leading-tight tracking-wide", size === "lg" ? "text-lg" : "text-base", team.mine && "text-accent")}>{team.name}</p>
+          <p className={cn("line-clamp-2 break-words font-display font-extrabold uppercase leading-[1.05] tracking-wide", size === "lg" ? "text-lg" : "text-base", team.mine && "text-accent")}>{team.name}</p>
           {team.record ? <p className="font-mono text-[11px] font-semibold text-faint">{team.record}</p> : null}
         </div>
       </div>

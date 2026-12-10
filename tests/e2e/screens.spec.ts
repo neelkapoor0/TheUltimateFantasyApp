@@ -32,6 +32,8 @@ test.describe("screens", () => {
       ["matchup-final", `${L}/matchup?week=3`],
       ["scoreboard", `${L}/scoreboard`],
       ["standings", `${L}/standings`],
+      ["stats", `${L}/stats`],
+      ["picks", `${L}/picks`],
       ["team", `${L}/teams/${fx.league.teamIds[1]}`],
       ["league-players", `${L}/players`],
       ["league-players-rostered", `${L}/players?status=rostered`],
@@ -49,6 +51,11 @@ test.describe("screens", () => {
       await page.waitForLoadState("networkidle");
       await expectHealthy(page);
       await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+    }
+    // The shareable Aura image renders as a PNG.
+    const img = await page.request.get(`/api/share/${fx.league.leagueId}/aura`);
+    if (img.status() !== 200 || !img.headers()["content-type"]?.includes("image/png")) {
+      throw new Error(`aura share image: ${img.status()} ${img.headers()["content-type"]}`);
     }
     // A real player card: the top scorer on the points sort.
     await page.goto("/players?sort=points");

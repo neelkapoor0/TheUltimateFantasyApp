@@ -44,6 +44,7 @@ export function PlayerLine({
   );
 }
 
+/** Points with one decimal, like the team totals, so columns line up (23.8, 13.0, 0.0). */
 export function formatPoints(n: number): string {
-  return n.toFixed(2).replace(/\.?0+$/, "") || "0";
+  return (Math.round(n * 10) / 10 || 0).toFixed(1);
 }

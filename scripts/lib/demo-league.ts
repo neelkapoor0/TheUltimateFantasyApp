@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { autoDraft, type DraftablePlayer } from "@/domain/draft";
 import { optimalLineup } from "@/domain/lineup";
+import { flavorForReception } from "@/domain/rankings";
 import { roundRobin, startWeekRange } from "@/domain/schedule";
 import { defaultSettings, type Position } from "@/domain/settings";
 
@@ -135,6 +136,26 @@ export async function seedDemoLeague(db: SupabaseClient, opts: SeedOptions) {
     players.push(...rows.map((p) => ({ id: p.id, position: p.position, rank: p.search_rank })));
     if (rows.length < 1000) break;
   }
+  // Draft by our own fantasy rankings (search_rank is Sleeper's search popularity);
+  // players without a rank go after every ranked one, in search order.
+  const ranks = new Map<string, number>();
+  for (let from = 0; ; from += 1000) {
+    const rows = row<Array<{ player_id: string; overall: number }>>(
+      await db
+        .from("player_ranks")
+        .select("player_id, overall")
+        .eq("season", opts.season)
+        .eq("flavor", flavorForReception(settings.scoring.points.rec))
+        .range(from, from + 999),
+      "ranks",
+    );
+    for (const r of rows) ranks.set(r.player_id, r.overall);
+    if (rows.length < 1000) break;
+  }
+  if (ranks.size) {
+    for (const p of players) p.rank = ranks.get(p.id) ?? 100000 + (p.rank ?? 99999);
+    players.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  }
   if (players.length < teamCount * 15) throw new Error(`Only ${players.length} players found. Run \`pnpm sync:nfl players\` first.`);
 
   const managers: string[] = [];
@@ -200,4 +221,36 @@ export async function seedDemoLeague(db: SupabaseClient, opts: SeedOptions) {
   must(await db.rpc("create_schedule", { p_actor: opts.ownerId, p_season: seasonId, p_matchups: schedule }), "schedule");
   must(await db.from("league_seasons").update({ phase: "regular" }).eq("id", seasonId), "start season");
   return { leagueId, seasonId, teamIds, name, rostered: roster.length, matchups: schedule.length, startWeek };
+}
+
+/**
+ * One finished trade between two fake managers, dated `at`, so the Trades tab
+ * has grades and "since the trade" receipts to show. Runs the real
+ * execute_trade (roster moves, lineups, position limits), then backdates it.
+ * Team 2's best RB goes for team 3's best WR.
+ */
+export async function seedDemoTrade(db: SupabaseClient, seasonId: string, teamIds: string[], season: number, at: string): Promise<string> {
+  const [a, b] = [teamIds[1], teamIds[2]];
+  const best = async (team: string, position: Position) => {
+    const ids = row<Array<{ player_id: string }>>(await db.from("roster_entries").select("player_id").eq("team_id", team), "roster").map((r) => r.player_id);
+    const ranked = row<Array<{ player_id: string; overall: number; nfl_players: { position: string } }>>(
+      await db.from("player_ranks").select("player_id, overall, nfl_players!inner(position)").eq("season", season).eq("flavor", "ppr").eq("nfl_players.position", position).in("player_id", ids).order("overall").limit(1),
+      "ranks",
+    );
+    if (!ranked[0]) throw new Error(`No ${position} on team ${team}`);
+    return ranked[0].player_id;
+  };
+  const [rb, wr] = [await best(a, "RB"), await best(b, "WR")];
+  const { data: by } = await db.from("team_managers").select("user_id").eq("team_id", a).limit(1).maybeSingle();
+  const trade = row<{ id: string }>(
+    await db.from("trades").insert({ season_id: seasonId, proposer_team_id: a, receiver_team_id: b, status: "in_review", proposed_by: by?.user_id ?? null }).select("id").single(),
+    "trade",
+  );
+  must(await db.from("trade_items").insert([{ trade_id: trade.id, player_id: rb, from_team_id: a }, { trade_id: trade.id, player_id: wr, from_team_id: b }]), "trade items");
+  const { data: result, error } = await db.rpc("execute_trade", { p_trade: trade.id });
+  if (error) throw new Error(`execute trade: ${error.message}`);
+  const { data: done } = await db.from("trades").select("status").eq("id", trade.id).single();
+  if (done?.status !== "completed") throw new Error(`Demo trade did not go through: ${result ?? done?.status}`);
+  must(await db.from("trades").update({ created_at: at, responded_at: at, processed_at: at }).eq("id", trade.id), "backdate trade");
+  return trade.id;
 }

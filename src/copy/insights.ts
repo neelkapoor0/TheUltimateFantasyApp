@@ -30,6 +30,7 @@ export const insightsCopy = {
     hint: "Points scored ÷ best possible lineup from the same roster.",
     left: "left on bench",
     perfect: "perfect weeks",
+    perfectOne: "perfect week",
   },
   schedule: {
     title: "What's left",
@@ -100,6 +101,7 @@ export const insightsCopy = {
     cooked: "{n} starters are cooked",
     cookedOne: "1 starter is cooked",
     empty: "{n} empty starting spots",
+    emptyOne: "1 empty starting spot",
     gain: "Best lineup adds +{points} projected",
     fine: "Lineup's locked in. Nothing to fix.",
     hint: "Tap Best lineup, then Save.",

@@ -58,22 +58,24 @@ export function PickCard({ leagueId, card, mine, locked, lockLabel, maxAmount, a
                 aria-pressed={selected}
                 onClick={() => setChoice(selected ? null : o.key)}
                 className={cn(
-                  "flex h-full w-full items-center justify-between gap-2 px-4 py-3 text-left transition",
+                  "flex h-full w-full flex-col gap-1 px-4 py-3 text-left transition",
                   canPick && "hover:bg-surface-2",
                   selected && "bg-accent text-accent-contrast hover:bg-accent",
                   picked && "bg-accent/10",
                 )}
               >
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 truncate font-semibold">
-                    {winner ? <span aria-label="Result">✓</span> : null}
-                    <span className="truncate">{o.label}</span>
-                  </span>
-                  <span className={cn("block text-[11px]", selected ? "text-accent-contrast/80" : "text-muted")}>
-                    {[o.sub, fill(c.chance, { pct: pct(o.chance) })].filter(Boolean).join(" · ")}
-                  </span>
+                {/* The name gets the full width; detail and reward share the row below. */}
+                <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                  {winner ? <span aria-label="Result">✓</span> : null}
+                  <span className="truncate">{o.label}</span>
                 </span>
-                <span className={cn("score shrink-0 text-2xl", selected ? "" : picked ? "text-accent" : "text-text")}>{fill(c.reward, { m: o.multiplier.toFixed(1) })}</span>
+                <span className="flex items-end justify-between gap-2">
+                  <span className={cn("min-w-0 pb-0.5 text-[11px] leading-tight", selected ? "text-accent-contrast/80" : "text-muted")}>
+                    {o.sub ? <span className="block truncate">{o.sub}</span> : null}
+                    <span className="block whitespace-nowrap">{fill(c.chance, { pct: pct(o.chance) })}</span>
+                  </span>
+                  <span className={cn("score shrink-0 text-2xl leading-none", selected ? "" : picked ? "text-accent" : "text-text")}>{fill(c.reward, { m: o.multiplier.toFixed(1) })}</span>
+                </span>
               </button>
             </li>
           );

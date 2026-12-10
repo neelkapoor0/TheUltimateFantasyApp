@@ -165,7 +165,7 @@ async function Stats({ params }: { params: Promise<{ leagueId: string }> }) {
               </div>
               <Meter value={(row.rating - 0.5) / 0.5} tone={row.rating >= 0.9 ? "accent" : row.rating < 0.8 ? "hot" : "muted"} />
               <p className="text-[11px] text-muted">
-                <span className="tabular-nums">{row.leftOnBench.toFixed(1)}</span> {c.coach.left} · <span className="tabular-nums">{row.perfectWeeks}</span> {c.coach.perfect}
+                <span className="tabular-nums">{row.leftOnBench.toFixed(1)}</span> {c.coach.left} · <span className="tabular-nums">{row.perfectWeeks}</span> {row.perfectWeeks === 1 ? c.coach.perfectOne : c.coach.perfect}
               </p>
             </li>
           ))}

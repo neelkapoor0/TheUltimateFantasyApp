@@ -129,3 +129,16 @@ describe("outcomes", () => {
     expect(highScoreOutcome(true, [149.9], 150)).toBe("no");
   });
 });
+
+describe("duelChance", () => {
+  it("is a coin flip for equal projections and favors the higher one", () => {
+    expect(duelChance(12, 12)).toBeCloseTo(0.5, 6);
+    expect(duelChance(0, 0)).toBe(0.5);
+    expect(duelChance(14, 10)).toBeGreaterThan(0.5);
+    expect(duelChance(14, 10) + duelChance(10, 14)).toBeCloseTo(1, 6);
+  });
+  it("never goes past 5–95%", () => {
+    expect(duelChance(30, 1)).toBeLessThanOrEqual(0.95);
+    expect(duelChance(1, 30)).toBeGreaterThanOrEqual(0.05);
+  });
+});

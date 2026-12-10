@@ -6,6 +6,7 @@
  *   pnpm seed:demo --teams 8 --start-week 3 --season 2026
  *   pnpm seed:demo --predraft               # teams only: run a live draft yourself
  *   pnpm seed:demo --name "Sunday Night Demo"
+ *   pnpm seed:demo --trade <leagueId>       # after a replay: add a finished week-7 trade
  *
  * You (the instance admin) become the commissioner and manage team 1; the
  * other managers are fake accounts (demo-manager-N@example.test) that can't
@@ -16,7 +17,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { seasonForDate } from "@/domain/nfl/calendar";
-import { row, seedDemoLeague } from "./lib/demo-league";
+import { row, seedDemoLeague, seedDemoTrade } from "./lib/demo-league";
 
 function arg(name: string): number | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -46,6 +47,19 @@ async function main() {
   if (!ownerProfile.onboarded_at) {
     console.error("Finish onboarding in the app first, then run this again.");
     process.exit(1);
+  }
+
+  const tradeAt = process.argv.indexOf("--trade");
+  if (tradeAt > 0) {
+    const leagueId = process.argv[tradeAt + 1];
+    const league = row<{ current_season_id: string }>(await db.from("leagues").select("current_season_id").eq("id", leagueId).single(), "league");
+    const teams = row<Array<{ id: string }>>(await db.from("teams").select("id").eq("season_id", league.current_season_id).order("slot"), "teams");
+    // Two days before week 7's first kickoff, so weeks 7+ count as "since the trade".
+    const kick = row<{ kickoff: string }>(await db.from("nfl_games").select("kickoff").eq("season", season).eq("week", 7).order("kickoff").limit(1).single(), "week 7");
+    const at = new Date(Date.parse(kick.kickoff) - 2 * 86400_000).toISOString();
+    await seedDemoTrade(db, league.current_season_id, teams.map((t) => t.id), season, at);
+    console.log(`✓ Added a finished trade dated ${at.slice(0, 10)}. Open /leagues/${leagueId}/trades.`);
+    return;
   }
 
   const predraft = process.argv.includes("--predraft");

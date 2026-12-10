@@ -163,7 +163,7 @@ function CheckupBanner({ checkup }: { checkup: Checkup }) {
     <section className={cn("space-y-2 border-l-4 bg-surface px-4 py-3", loud ? "border-hot" : "border-gold")} aria-label={c.title}>
       <p className="chyron text-faint">{c.title}</p>
       <h2 className="font-display text-2xl font-extrabold uppercase leading-none">
-        {out > 0 ? (out === 1 ? c.cookedOne : fill(c.cooked, { n: String(out) })) : checkup.emptySlots > 0 ? fill(c.empty, { n: String(checkup.emptySlots) }) : fill(c.gain, { points: checkup.gain.toFixed(1) })}
+        {out > 0 ? (out === 1 ? c.cookedOne : fill(c.cooked, { n: String(out) })) : checkup.emptySlots > 0 ? (checkup.emptySlots === 1 ? c.emptyOne : fill(c.empty, { n: String(checkup.emptySlots) })) : fill(c.gain, { points: checkup.gain.toFixed(1) })}
       </h2>
       {checkup.problems.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
