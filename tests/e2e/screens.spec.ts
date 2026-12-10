@@ -52,10 +52,12 @@ test.describe("screens", () => {
       await expectHealthy(page);
       await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
     }
-    // The shareable Aura image renders as a PNG.
-    const img = await page.request.get(`/api/share/${fx.league.leagueId}/aura`);
-    if (img.status() !== 200 || !img.headers()["content-type"]?.includes("image/png")) {
-      throw new Error(`aura share image: ${img.status()} ${img.headers()["content-type"]}`);
+    // The shareable images render as PNGs.
+    for (const kind of ["aura", "awards"]) {
+      const img = await page.request.get(`/api/share/${fx.league.leagueId}/${kind}`);
+      if (img.status() !== 200 || !img.headers()["content-type"]?.includes("image/png")) {
+        throw new Error(`${kind} share image: ${img.status()} ${img.headers()["content-type"]}`);
+      }
     }
     // A real player card: the top scorer on the points sort.
     await page.goto("/players?sort=points");

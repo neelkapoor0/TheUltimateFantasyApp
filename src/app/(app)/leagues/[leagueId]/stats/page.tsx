@@ -5,7 +5,7 @@ import { insightsCopy as c } from "@/copy/insights";
 import { formatChance, streakTag } from "@/domain/insights";
 import { cn } from "@/lib/cn";
 import { requireOnboardedUser } from "@/server/auth";
-import { getLeagueInsights } from "@/server/insights";
+import { awardLines, getLeagueInsights } from "@/server/insights";
 import { getLeague, type LeagueDetail } from "@/server/leagues";
 import { BroadcastTitle } from "@/components/broadcast/broadcast-title";
 import { Meter, StatSection } from "@/components/insights/stat-section";
@@ -195,29 +195,17 @@ function Move({ move }: { move: number | null }) {
 }
 
 function Awards({ league, awards }: { league: LeagueDetail; awards: NonNullable<Awaited<ReturnType<typeof getLeagueInsights>>["awards"]> }) {
-  const name = (id: string) => league.teams.find((t) => t.id === id)?.name ?? "?";
   const a = c.awards;
-  const items = [
-    awards.mvp && { label: a.mvp, tone: "gold" as const, line: fill(a.mvpLine, { team: name(awards.mvp.teamId), points: awards.mvp.points.toFixed(1) }) },
-    awards.robbed && { label: a.robbed, tone: "cold" as const, line: fill(a.robbedLine, { team: name(awards.robbed.teamId), points: awards.robbed.points.toFixed(1) }) },
-    awards.nailBiter && {
-      label: a.nailBiter,
-      tone: "accent" as const,
-      line: fill(a.nailBiterLine, { winner: name(awards.nailBiter.winner), loser: name(awards.nailBiter.loser), points: awards.nailBiter.margin.toFixed(1) }),
-    },
-    awards.biggestL && {
-      label: a.biggestL,
-      tone: "bad" as const,
-      line: fill(a.biggestLLine, { team: name(awards.biggestL.teamId), by: name(awards.biggestL.by), points: awards.biggestL.margin.toFixed(1) }),
-    },
-    awards.benchwarmer && { label: a.benchwarmer, tone: "hot" as const, line: fill(a.benchLine, { team: name(awards.benchwarmer.teamId), points: awards.benchwarmer.left.toFixed(1) }) },
-  ].filter(Boolean) as Array<{ label: string; tone: "gold" | "cold" | "accent" | "bad" | "hot"; line: string }>;
+  const items = awardLines(league, awards);
 
   return (
     <section className="relative overflow-hidden rounded-sm border-2 border-accent bg-surface">
       <div aria-hidden className="stripes-accent absolute inset-0 opacity-40" />
       <div className="relative px-4 py-4">
-        <h2 className="headline text-3xl">{fill(a.title, { week: String(awards.week) })}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="headline text-3xl">{fill(a.title, { week: String(awards.week) })}</h2>
+          <ShareButton href={`/api/share/${league.id}/awards`} filename={`week-${awards.week}-awards.png`} label="Share" />
+        </div>
         <ul className="no-scrollbar -mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4">
           {items.map((it) => (
             <li key={it.label} className="w-56 shrink-0 snap-start space-y-2 rounded-sm border border-line bg-bg p-3">

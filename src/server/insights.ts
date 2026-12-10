@@ -414,3 +414,27 @@ export async function tradeReceipts(league: LeagueDetail, trades: TradeRow[]): P
   }
   return out;
 }
+
+export type AwardTone = "gold" | "cold" | "accent" | "bad" | "hot";
+
+/** The week's awards as labeled one-liners, for the Stats page and the share image. */
+export function awardLines(league: Pick<LeagueDetail, "teams">, awards: WeeklyAwards): Array<{ label: string; tone: AwardTone; line: string }> {
+  const name = (id: string) => league.teams.find((t) => t.id === id)?.name ?? "?";
+  const a = insightsCopy.awards;
+  const items: Array<{ label: string; tone: AwardTone; line: string } | null> = [
+    awards.mvp && { label: a.mvp, tone: "gold", line: fill(a.mvpLine, { team: name(awards.mvp.teamId), points: awards.mvp.points.toFixed(1) }) },
+    awards.robbed && { label: a.robbed, tone: "cold", line: fill(a.robbedLine, { team: name(awards.robbed.teamId), points: awards.robbed.points.toFixed(1) }) },
+    awards.nailBiter && {
+      label: a.nailBiter,
+      tone: "accent",
+      line: fill(a.nailBiterLine, { winner: name(awards.nailBiter.winner), loser: name(awards.nailBiter.loser), points: awards.nailBiter.margin.toFixed(1) }),
+    },
+    awards.biggestL && {
+      label: a.biggestL,
+      tone: "bad",
+      line: fill(a.biggestLLine, { team: name(awards.biggestL.teamId), by: name(awards.biggestL.by), points: awards.biggestL.margin.toFixed(1) }),
+    },
+    awards.benchwarmer && { label: a.benchwarmer, tone: "hot", line: fill(a.benchLine, { team: name(awards.benchwarmer.teamId), points: awards.benchwarmer.left.toFixed(1) }) },
+  ];
+  return items.filter((x): x is { label: string; tone: AwardTone; line: string } => x !== null);
+}
