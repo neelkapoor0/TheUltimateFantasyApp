@@ -31,7 +31,53 @@ export interface DraftPick {
   team: string | null;
   rank: number | null;
   posRank: number | null;
+  /** Ranking value (over replacement), for grades. */
+  value: number | null;
   auto: boolean;
+}
+
+/** One poll of the draft room: the clock plus picks made after `since`. */
+export interface DraftSnapshot extends DraftClock {
+  botSeconds: number;
+  picks: DraftPick[];
+}
+
+/** Clock + new picks in one round trip (ticks the draft first). */
+export async function draftSnapshot(seasonId: string, since: number): Promise<DraftSnapshot | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("draft_snapshot", { p_season: seasonId, p_since: since });
+  if (error) {
+    if (error.code !== "P0002") console.error("[draft_snapshot]", error.code, error.message);
+    return null;
+  }
+  if (!data) return null;
+  const snap = data as DraftSnapshot;
+  return { ...snap, picks: snap.picks.map((p) => ({ ...p, value: p.value === null ? null : Number(p.value) })) };
+}
+
+/** Each NFL team's bye week this season (the regular-season week it doesn't play). */
+export async function byeWeeks(season: number): Promise<Record<string, number>> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("nfl_games").select("week, home_team, away_team").eq("season", season).eq("season_type", "REG");
+  const games = data ?? [];
+  if (games.length === 0) return {};
+  const weeks = [...new Set(games.map((g) => g.week as number))].sort((a, b) => a - b);
+  const playing = new Map<number, Set<string>>();
+  const teams = new Set<string>();
+  for (const g of games) {
+    const set = playing.get(g.week as number) ?? new Set<string>();
+    set.add(g.home_team as string);
+    set.add(g.away_team as string);
+    teams.add(g.home_team as string);
+    teams.add(g.away_team as string);
+    playing.set(g.week as number, set);
+  }
+  const out: Record<string, number> = {};
+  for (const team of teams) {
+    const bye = weeks.find((w) => !playing.get(w)!.has(team));
+    if (bye) out[team] = bye;
+  }
+  return out;
 }
 
 export interface DraftInfo {
@@ -97,6 +143,7 @@ export async function getDraft(league: LeagueDetail): Promise<DraftInfo | null> 
       team: r.player?.team ?? null,
       rank: ranks.get(r.player_id)?.overall ?? null,
       posRank: ranks.get(r.player_id)?.posRank ?? null,
+      value: ranks.get(r.player_id)?.value ?? null,
       auto: r.auto,
     })),
   };
@@ -135,16 +182,16 @@ export async function draftablePlayers(league: LeagueDetail): Promise<DraftableP
 }
 
 /** Current fantasy ranks (league flavor) for some players. */
-export async function rankMap(league: LeagueDetail, ids: string[]): Promise<Map<string, { overall: number; posRank: number }>> {
+export async function rankMap(league: LeagueDetail, ids: string[]): Promise<Map<string, { overall: number; posRank: number; value: number }>> {
   if (ids.length === 0) return new Map();
   const supabase = await createClient();
   const { data } = await supabase
     .from("player_ranks")
-    .select("player_id, overall, pos_rank")
+    .select("player_id, overall, pos_rank, value")
     .eq("season", league.season)
     .eq("flavor", flavorForReception(league.settings.scoring.points.rec))
     .in("player_id", ids);
-  return new Map((data ?? []).map((r) => [r.player_id as string, { overall: r.overall as number, posRank: r.pos_rank as number }]));
+  return new Map((data ?? []).map((r) => [r.player_id as string, { overall: r.overall as number, posRank: r.pos_rank as number, value: Number(r.value) }]));
 }
 
 export async function myQueue(teamId: string): Promise<string[]> {

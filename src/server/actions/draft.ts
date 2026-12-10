@@ -4,7 +4,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { copy } from "@/copy/en";
 import { draftCopy } from "@/copy/draft";
 import { createClient } from "@/lib/supabase/server";
-import { draftClock, type DraftClock } from "@/server/draft";
+import { draftSnapshot, type DraftSnapshot } from "@/server/draft";
 import { errorState, type FormState } from "./form-state";
 import { dbMessage, requireUser, str, UUID, uuid } from "./helpers";
 
@@ -133,11 +133,20 @@ export async function saveQueue(input: { teamId: string; players: string[] }): P
   return error ? { ok: false, message: dbMessage(error) } : { ok: true };
 }
 
-/** The cheap poll: ticks the draft and returns the clock. */
-export async function pollDraft(seasonId: string): Promise<DraftClock | null> {
+/** The room's poll: ticks the draft, returns the clock and any picks after `since`. */
+export async function pollDraft(seasonId: string, since = 0): Promise<DraftSnapshot | null> {
   await requireUser();
-  if (!UUID.test(seasonId)) return null;
-  return draftClock(seasonId);
+  if (!UUID.test(seasonId) || !Number.isInteger(since) || since < 0) return null;
+  return draftSnapshot(seasonId, since);
+}
+
+/** Skip the bots ahead of you. */
+export async function simToMyPick(input: { leagueId: string; seasonId: string }): Promise<PickResult> {
+  await requireUser();
+  if (!UUID.test(input.leagueId) || !UUID.test(input.seasonId)) return { ok: false, message: copy.common.somethingWrong };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("sim_to_my_pick", { p_season: input.seasonId });
+  return error ? { ok: false, message: dbMessage(error) } : { ok: true };
 }
 
 export async function setAutopilotDirect(input: { leagueId: string; teamId: string; on: boolean }): Promise<PickResult> {

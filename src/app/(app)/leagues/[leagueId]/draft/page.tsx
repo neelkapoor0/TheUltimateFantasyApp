@@ -6,7 +6,9 @@ import { draftCopy } from "@/copy/draft";
 import { startWeekRange } from "@/domain/schedule";
 import { cn } from "@/lib/cn";
 import { requireOnboardedUser } from "@/server/auth";
-import { draftablePlayers, getDraft, myQueue, type DraftInfo, type DraftPick } from "@/server/draft";
+import { byeWeeks, draftablePlayers, getDraft, myQueue, type DraftInfo, type DraftPick } from "@/server/draft";
+import { draftGrades, type Grade } from "@/domain/draft";
+import { Tag } from "@/components/ui/tag";
 import { getLeague, type LeagueDetail } from "@/server/leagues";
 import { leagueCurrentWeek } from "@/server/matchups";
 import { moveDraftOrder, pauseDraft, resumeDraft, setAutopilot, startDraft, undoPick } from "@/server/actions/draft";
@@ -45,7 +47,11 @@ async function Draft({ params }: { params: Promise<{ leagueId: string }> }) {
   }
   if (draft.clock.status === "complete") return <Recap league={league} draft={draft} />;
 
-  const [available, queue] = await Promise.all([draftablePlayers(league), league.myTeamId ? myQueue(league.myTeamId) : Promise.resolve([])]);
+  const [available, queue, byes] = await Promise.all([
+    draftablePlayers(league),
+    league.myTeamId ? myQueue(league.myTeamId) : Promise.resolve([]),
+    byeWeeks(league.season),
+  ]);
   const teams: RoomTeam[] = league.teams.map((t) => ({ id: t.id, name: t.name, emoji: t.logo_emoji, color: t.logo_color, managed: t.managers.length > 0 }));
   const fields = { leagueId: league.id, seasonId: league.seasonId };
   return (
@@ -61,13 +67,15 @@ async function Draft({ params }: { params: Promise<{ leagueId: string }> }) {
         teamOrder={draft.teamOrder}
         rounds={draft.rounds}
         type={draft.type}
-        clock={draft.clock}
-        picks={draft.picks}
+        snapshot={{ ...draft.clock, botSeconds: 2, picks: draft.picks }}
         available={available}
         queue={queue}
+        byes={byes}
+        slots={league.settings.roster.slots}
+        limits={league.settings.roster.positionLimits}
         adminControls={
           league.isAdmin ? (
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
               {draft.clock.status === "live" ? (
                 <ActionButton action={pauseDraft} fields={fields} label={draftCopy.room.pause} variant="ghost" />
               ) : (
@@ -90,6 +98,10 @@ async function Lobby({ league, draft, timeZone }: { league: LeagueDetail; draft:
   const startsAt = draft?.clock.startsAt ?? null;
   const range = startWeekRange(league.settings, await leagueCurrentWeek(league.seasonId));
   const fields = { leagueId: league.id, seasonId: league.seasonId };
+  // Rough length: humans use about half their clock, bots take ~2s.
+  const humans = league.teams.filter((t) => t.managers.length > 0 && !auto.has(t.id)).length;
+  const bots = league.teams.length - humans;
+  const minutes = Math.max(1, Math.round((rounds * (humans * Math.min(s.pickSeconds, 90) * 0.5 + bots * 2)) / 60));
   const when = (iso: string) =>
     new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
@@ -99,6 +111,7 @@ async function Lobby({ league, draft, timeZone }: { league: LeagueDetail; draft:
 
       <Card className="space-y-3 p-4">
         <p className="chyron text-gold">{startsAt ? fill(draftCopy.lobby.startsAt, { when: when(startsAt) }) : draftCopy.lobby.notScheduled}</p>
+        <p className="headline text-3xl">{fill(draftCopy.length, { rounds: String(rounds), minutes: String(minutes) })}</p>
         <p className="text-sm text-muted">
           {fill(draftCopy.lobby.format, {
             type: s.type === "snake" ? draftCopy.lobby.snake : draftCopy.lobby.linear,
@@ -183,6 +196,8 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
   const value = ranked.reduce<DraftPick | null>((best, p) => (p.overall - p.rank! > (best ? best.overall - best.rank! : 0) ? p : best), null);
   const bold = ranked.reduce<DraftPick | null>((best, p) => (p.rank! - p.overall > (best ? best.rank! - best.overall : 0) ? p : best), null);
   const team = (id: string) => league.teams.find((t) => t.id === id);
+  const grades = picks.length ? draftGrades(picks.map((p) => ({ teamId: p.teamId, overall: p.overall, value: p.value }))) : [];
+  const gradeOf = new Map(grades.map((g) => [g.teamId, g]));
   return (
     <div className="space-y-5">
       {picks.length > 0 ? <Confetti /> : null}
@@ -214,6 +229,32 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
           )}
         </div>
       ) : null}
+      {grades.length ? (
+        <section className="space-y-2">
+          <h2 className="headline text-3xl">{draftCopy.recap.grades}</h2>
+          <p className="text-xs text-faint">{draftCopy.recap.gradesHint}</p>
+          <ol className="divide-y divide-line border border-line">
+            {grades.map((g) => {
+              const t = team(g.teamId);
+              if (!t) return null;
+              return (
+                <li key={g.teamId} className={cn("flex items-center gap-3 px-3 py-2.5", t.id === league.myTeamId && "bg-accent/10")}>
+                  <GradeBadge grade={g.grade} />
+                  <TeamLogo emoji={t.logo_emoji} color={t.logo_color} size={28} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-lg font-extrabold uppercase leading-tight">{t.name}</span>
+                    <span className="block truncate text-xs text-muted">{draftCopy.recap.gradeLines[g.grade[0] as keyof typeof draftCopy.recap.gradeLines]}</span>
+                  </span>
+                  <span className={cn("font-mono text-xs font-bold", g.overExpected >= 0 ? "text-success" : "text-danger")}>
+                    {g.overExpected >= 0 ? "+" : ""}
+                    {g.overExpected.toFixed(1)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
       <section className="space-y-3">
         <h2 className="chyron text-muted">{draftCopy.recap.byTeam}</h2>
         {league.teams.map((t) => {
@@ -222,8 +263,9 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
           return (
             <Card key={t.id} className="space-y-2 p-4">
               <p className="flex items-center gap-2 font-semibold">
-                <TeamLogo emoji={t.logo_emoji} color={t.logo_color} size={24} className="rounded-lg" />
-                {t.name}
+                <TeamLogo emoji={t.logo_emoji} color={t.logo_color} size={24} />
+                <span className="flex-1">{t.name}</span>
+                {gradeOf.get(t.id) ? <Tag tone="muted">{gradeOf.get(t.id)!.grade}</Tag> : null}
               </p>
               <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {mine.map((p) => (
@@ -240,4 +282,9 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
       </section>
     </div>
   );
+}
+
+function GradeBadge({ grade }: { grade: Grade }) {
+  const tone = grade.startsWith("A") ? "bg-accent text-accent-contrast" : grade.startsWith("B") ? "bg-text text-bg" : grade.startsWith("C") ? "bg-surface-3 text-text" : "bg-danger text-white";
+  return <span className={cn("score flex h-10 w-12 shrink-0 items-center justify-center text-2xl", tone)}>{grade}</span>;
 }

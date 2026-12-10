@@ -134,30 +134,41 @@ test.describe("live draft", () => {
     await expectHealthy(page);
     await expect(page.getByRole("heading", { name: "Draft lobby" })).toBeVisible();
     await expect(page.getByText(/Snake · 16 rounds · 30s per pick/)).toBeVisible();
+    await expect(page.getByText(/16 rounds · about \d+ min/)).toBeVisible();
     await page.screenshot({ path: ".diag/shots/draft-lobby.png", fullPage: true });
     await page.getByRole("button", { name: "Start the draft now" }).click();
 
     // Alex picks first.
-    await expect(page.getByText("You're on the clock!")).toBeVisible();
+    await expect(page.getByText("You're up. Lock it in.")).toBeVisible();
     await page.getByRole("button", { name: "Draft", exact: true }).first().click();
-    // Three autopilot teams pick instantly; snake brings it back to Alex at 8.
+    await expect(page.getByText(/Just picked · R1 · #1/)).toBeVisible();
+    // The bots take a couple of seconds each: watch one land, then skip ahead.
+    await expect(page.getByText(/Just picked · R1 · #2/)).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: /Skip to my pick/ }).click();
+    // Snake brings it back to Alex at 8.
     await expect(page.getByText(/Pick 8 ·/)).toBeVisible();
-    await expect(page.getByText("You're on the clock!")).toBeVisible();
+    await expect(page.getByText("You're up. Lock it in.")).toBeVisible();
     await page.screenshot({ path: ".diag/shots/draft-room.png" });
 
-    // Queue a player, check the queue and the board.
-    await page.getByRole("button", { name: "+ Queue" }).first().click();
-    await expect(page.getByRole("button", { name: "Queued" }).first()).toBeVisible();
-    await page.getByRole("button", { name: /^Queue( \(\d+\))?$/ }).click();
-    await expect(page.locator("ol li")).toHaveCount(1);
+    // Queue a player, check the queue, my team and the board.
+    await page.getByRole("button", { name: "Add to queue" }).first().click();
+    await expect(page.getByRole("button", { name: "Remove from queue" }).first()).toBeVisible();
+    await page.getByRole("button", { name: /^Queue( \d+)?$/ }).click();
+    await expect(page.getByRole("list", { name: "Queue" }).locator("li")).toHaveCount(1);
+    await page.getByRole("button", { name: "My team" }).click();
+    await expect(page.getByText(/^QB 0\/4$|^QB 1\/4$/)).toBeVisible();
     await page.getByRole("button", { name: "Board" }).click();
     await expect(page.locator("table")).toBeVisible();
     await page.screenshot({ path: ".diag/shots/draft-board.png" });
 
     // Let the 30s clock run out: autopick takes the queued player and Alex
-    // goes on autopilot, so every remaining pick is instant and the recap appears.
-    await expect(page.getByRole("heading", { name: "Draft recap" })).toBeVisible({ timeout: 90_000 });
+    // goes on autodraft. Then sim the bots to the end and get graded.
+    await expect(page.getByRole("button", { name: /Autodraft: On/ })).toBeVisible({ timeout: 60_000 });
+    await page.getByRole("button", { name: /Sim to the end/ }).click();
+    await expect(page.getByRole("heading", { name: "Draft recap" })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/That's a wrap/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Draft grades" })).toBeVisible();
+    await page.screenshot({ path: ".diag/shots/draft-recap.png", fullPage: true });
     await expect(page.getByRole("link", { name: "Go to league home" })).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });

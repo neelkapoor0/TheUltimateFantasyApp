@@ -21,6 +21,8 @@ function smallSettings() {
   const s = defaultSettings({ teamCount: 4 });
   s.roster.slots = { QB: 1, RB: 1, WR: 1, TE: 1, FLEX: 0, SUPERFLEX: 0, RB_WR: 0, WR_TE: 0, K: 0, DST: 0, BENCH: 1, IR: 1 };
   s.draft.pickSeconds = 60;
+  // Bots pick instantly in most tests; pacing has its own test.
+  (s.draft as Record<string, unknown>).botSeconds = 0;
   return s;
 }
 
@@ -288,5 +290,78 @@ describe("draft state", () => {
     for (const fn of ["draft_tick_all()", `draft_run_autos('${seasonId}')`, `draft_begin('${seasonId}')`]) {
       await expectDbError(q(alex, `select public.${fn}`), /permission denied/);
     }
+  });
+});
+
+describe("draft pacing", () => {
+  const pace = () =>
+    t.db.query("update public.league_seasons set settings = jsonb_set(settings, '{draft,botSeconds}', '2') where id = $1", [seasonId]);
+
+  it("bots take a few seconds per pick instead of picking instantly", async () => {
+    await pace();
+    await start([openTeam, myTeam, alexTeam, blakeTeam]);
+    // The unmanaged team is on a short bot clock; nothing picked yet.
+    expect(await picks()).toHaveLength(0);
+    const d = await draft();
+    const secs = (new Date(d.pick_deadline!).getTime() - Date.now()) / 1000;
+    expect(secs).toBeLessThanOrEqual(3);
+    // Once its clock runs out, it picks, and the human gets the full timer.
+    await expire();
+    await call(alex, "draft_tick", seasonId);
+    expect(await picks()).toHaveLength(1);
+    const after = await draft();
+    expect(after.current_pick).toBe(2);
+    expect((new Date(after.pick_deadline!).getTime() - Date.now()) / 1000).toBeGreaterThan(30);
+  });
+
+  it("sim to my pick skips the bots ahead of you, but never a real manager", async () => {
+    await pace();
+    await call(alex, "set_draft_autopilot", alexTeam, true);
+    await start([alexTeam, openTeam, myTeam, blakeTeam]);
+    expect(await picks()).toHaveLength(0);
+    // Blake's turn comes after a human (the commissioner), so he has to wait.
+    await expectDbError(call(blake, "sim_to_my_pick", seasonId), /real manager/);
+    const made = await q<{ n: number }>(commish, "select public.sim_to_my_pick($1) as n", [seasonId]);
+    expect(made[0].n).toBe(2);
+    expect((await draft()).current_pick).toBe(3);
+    await expectDbError(call(outsider, "sim_to_my_pick", seasonId), /Only managers/);
+  });
+
+  it("autodraft on your own pick hands it to the bot clock", async () => {
+    await pace();
+    await start([myTeam, alexTeam, blakeTeam, openTeam]);
+    await call(commish, "set_draft_autopilot", myTeam, true);
+    const secs = (new Date((await draft()).pick_deadline!).getTime() - Date.now()) / 1000;
+    expect(secs).toBeLessThanOrEqual(3);
+    await call(commish, "set_draft_autopilot", myTeam, false);
+    expect((new Date((await draft()).pick_deadline!).getTime() - Date.now()) / 1000).toBeGreaterThan(30);
+  });
+
+  it("the snapshot returns the clock and new picks with names", async () => {
+    await start();
+    await pick(commish, 1, "fx-KC-QB1");
+    const [{ s }] = await q<{ s: { status: string; picks: Array<{ overall: number; name: string; position: string }>; botSeconds: number } }>(
+      alex,
+      "select public.draft_snapshot($1, 0) as s",
+      [seasonId],
+    );
+    expect(s.status).toBe("live");
+    expect(s.picks[0]).toMatchObject({ overall: 1, position: "QB" });
+    expect(s.picks[0].name.length).toBeGreaterThan(0);
+    const [{ s: later }] = await q<{ s: { picks: unknown[] } }>(alex, "select public.draft_snapshot($1, 1) as s", [seasonId]);
+    expect(later.picks.every((p) => (p as { overall: number }).overall > 1)).toBe(true);
+    await expectDbError(q(outsider, "select public.draft_snapshot($1, 0)", [seasonId]), /not found/);
+  });
+});
+
+describe("sim with autodraft", () => {
+  it("runs all the way to the end when you're on autodraft and everyone else is a bot", async () => {
+    await t.db.query("update public.league_seasons set settings = jsonb_set(settings, '{draft,botSeconds}', '2') where id = $1", [seasonId]);
+    await start([myTeam, alexTeam, blakeTeam, openTeam]);
+    await call(alex, "set_draft_autopilot", alexTeam, true);
+    await call(blake, "set_draft_autopilot", blakeTeam, true);
+    await call(commish, "set_draft_autopilot", myTeam, true);
+    await call(commish, "sim_to_my_pick", seasonId);
+    expect((await draft()).status).toBe("complete");
   });
 });
