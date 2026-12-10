@@ -254,3 +254,22 @@ describe("weekly scoring", () => {
     expect(fetched).not.toContain(1);
   });
 });
+
+describe("past weeks", () => {
+  it("keep the frozen lineup: later pickups don't show on a final week's bench", async () => {
+    await playWeek(1);
+    await runScoring();
+    expect((await matchupFor(myTeam, 1)).final).toBe(true);
+
+    await t.asUser(commish, (tx) => tx.query("select public.commissioner_add_player($1, $2)", [myTeam, "fx-BUF-QB1"]));
+    const lineup = async (week: number) =>
+      (await t.asUser(commish, (tx) => tx.query<{ team_id: string; player_id: string }>("select * from public.season_lineups($1, $2)", [seasonId, week]))).rows
+        .filter((r) => r.team_id === myTeam)
+        .map((r) => r.player_id);
+
+    expect(await lineup(1)).not.toContain("fx-BUF-QB1");
+    expect((await lineup(1)).sort()).toEqual(mine.map((a) => a.player_id).sort());
+    // The week still being played picks him up.
+    expect(await lineup(2)).toContain("fx-BUF-QB1");
+  });
+});
