@@ -260,7 +260,8 @@ export async function seedDemoTrade(db: SupabaseClient, seasonId: string, teamId
 /**
  * Fake managers who actually set their lineups: for each week, every team in
  * a demo league (one with demo-manager accounts) starts its best players by
- * their average over the earlier weeks, and nobody on bye. Run before scoring
+ * their average over the earlier weeks, and nobody on bye unless the
+ * roster has no one else for the slot. Run before scoring
  * those weeks (`pnpm replay --demo-lineups`). From `currentWeek` on, only the
  * fake managers' teams are set, so your own team is yours to manage. Real
  * leagues are never touched.
@@ -321,7 +322,7 @@ export async function setDemoLineups(
           .map((r) => {
             const earlier = [...(points.get(r.player_id) ?? new Map<number, number>())].filter(([w]) => w < week).map(([, p]) => p);
             const avg = earlier.length ? earlier.reduce((a, b) => a + b, 0) / earlier.length : 5;
-            return { playerId: r.player_id, position: r.nfl_players.position, points: r.nfl_players.team && onField.has(r.nfl_players.team) ? avg : 0 };
+            return { playerId: r.player_id, position: r.nfl_players.position, points: r.nfl_players.team && onField.has(r.nfl_players.team) ? avg : -1 };
           });
         const lineup = optimalLineup(pool, settings.roster.slots).map((a) => ({ team_id: teamId, season_id: s.id, week, player_id: a.playerId, slot: a.slot }));
         must(await db.from("lineup_entries").delete().eq("team_id", teamId).eq("week", week), "clear lineup");
