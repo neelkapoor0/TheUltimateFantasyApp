@@ -35,6 +35,8 @@ beforeEach(async () => {
   await t.db.query("update public.league_seasons set phase = 'regular' where id = $1", [seasonId]);
   // Waivers run every day at 3am league time; trades have no deadline by default here.
   await patch("{trades,deadlineWeek}", null);
+  // Most tests here stack one position; position limits get their own tests below.
+  await patch("{roster,positionLimits}", { QB: null, RB: null, WR: null, TE: null, K: null, DST: null });
 });
 afterEach(async () => {
   await t.close();
@@ -566,5 +568,55 @@ describe("league player pool", () => {
     expect(Number((await pool(blake, "available", qbs))[0].total_count)).toBe(available.length);
     expect(await pool(outsider, "all", qbs)).toEqual([]);
     await expectDbError(t.asAnon((tx) => tx.query("select * from public.league_player_pool($1)", [seasonId])), /permission denied/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Position limits
+// ---------------------------------------------------------------------------
+
+describe("position limits", () => {
+  const limitQBs = (n: number | null) => patch("{roster,positionLimits}", { QB: n, RB: null, WR: null, TE: null, K: null, DST: null });
+
+  it("block adds past the limit, but allow a same-position swap", async () => {
+    await limitQBs(2);
+    await seedSeq(alexTeam, ["fx-KC-QB1", "fx-BUF-QB1"]);
+    await expectDbError(addFA(alex, alexTeam, "fx-DAL-QB1"), /at most 2 QBs/);
+    await expectDbError(q(commish, "select public.commissioner_add_player($1, $2)", [alexTeam, "fx-DAL-QB1"]), /at most 2 QBs/);
+    await addFA(alex, alexTeam, "fx-DAL-QB1", "fx-KC-QB1");
+    expect(await ownerOf("fx-DAL-QB1")).toBe(alexTeam);
+    // Other positions aren't affected.
+    await addFA(alex, alexTeam, "fx-DAL-RB1");
+    await limitQBs(null);
+    await addFA(alex, alexTeam, "fx-MIA-QB1");
+  });
+
+  it("fail a waiver claim that would break the limit, without stopping the run", async () => {
+    await limitQBs(1);
+    await seed(alexTeam, "fx-BUF-QB1");
+    await seed(blakeTeam, "fx-DAL-QB1");
+    await dropP(blake, blakeTeam, "fx-DAL-QB1");
+    const tooMany = await claim(alex, alexTeam, "fx-DAL-QB1");
+    const swap = await claim(alex, alexTeam, "fx-DAL-QB1", "fx-BUF-QB1");
+    await clearWaiversInPast();
+    await t.db.query("delete from public.waiver_runs");
+    await tick(alex);
+    expect(await claimRow(tooMany)).toMatchObject({ status: "failed", result: expect.stringMatching(/at most 1 QB\./) });
+    expect((await claimRow(swap)).status).toBe("won");
+    expect(await ownerOf("fx-DAL-QB1")).toBe(alexTeam);
+  });
+
+  it("fail a trade that would break the limit; a QB-for-QB swap at the limit works", async () => {
+    await patch("{trades,reviewHours}", 0);
+    await limitQBs(1);
+    await seed(alexTeam, "fx-KC-QB1");
+    await seed(blakeTeam, "fx-BUF-QB1");
+    const lopsided = await propose(alex, alexTeam, blakeTeam, ["fx-KC-QB1"], []);
+    expect(await respond(blake, lopsided, true)).toMatch(/at most 1 QB/);
+    expect((await tradeRow(lopsided)).status).toBe("failed");
+    const swap = await propose(alex, alexTeam, blakeTeam, ["fx-KC-QB1"], ["fx-BUF-QB1"]);
+    await respond(blake, swap, true);
+    expect(await ownerOf("fx-KC-QB1")).toBe(blakeTeam);
+    expect(await ownerOf("fx-BUF-QB1")).toBe(alexTeam);
   });
 });

@@ -63,10 +63,17 @@ export function upgradeSettings(input: unknown): unknown {
   if (doc.version === SETTINGS_VERSION) {
     // Fill any scoring keys added since the document was saved.
     const defaults = defaultSettings({ teamCount: typeof doc.teamCount === "number" ? doc.teamCount : 10 });
+    let out = doc;
     const scoring = doc.scoring as Record<string, unknown> | undefined;
     if (scoring && typeof scoring.points === "object" && scoring.points) {
-      return { ...doc, scoring: { ...scoring, points: { ...defaults.scoring.points, ...(scoring.points as object) } } };
+      out = { ...out, scoring: { ...scoring, points: { ...defaults.scoring.points, ...(scoring.points as object) } } };
     }
+    // Position limits arrived after the first leagues were created: older leagues get none.
+    const roster = doc.roster as Record<string, unknown> | undefined;
+    if (roster && typeof roster === "object" && !roster.positionLimits) {
+      out = { ...out, roster: { ...roster, positionLimits: { QB: null, RB: null, WR: null, TE: null, K: null, DST: null } } };
+    }
+    return out;
   }
   return doc;
 }

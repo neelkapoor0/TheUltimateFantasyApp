@@ -162,6 +162,9 @@ export const leagueCopy = {
     },
     roster: {
       hint: "Starters: {starters} · Total roster: {total}",
+      limitsTitle: "Position limits",
+      limitsHint: "The most players a team can hold at each position, IR included. ESPN's defaults: 4 QB, 8 RB, 8 WR, 3 TE, 3 K, 3 D/ST.",
+      noLimit: "No limit",
     },
     lineup: {
       lockMode: "Lineup locks",

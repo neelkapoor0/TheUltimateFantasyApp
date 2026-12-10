@@ -13,6 +13,7 @@ import {
   playoffRounds,
   playoffWeeks,
   rosterSize,
+  POSITIONS,
   SLOT_LABELS,
   SLOT_TYPES,
   starterSlots,
@@ -370,9 +371,33 @@ export function RosterEditor({ ctx, saved }: { ctx: EditorContext; saved: League
           value={slots[slot]}
           min={0}
           max={SLOT_MAX[slot]}
-          onChange={(n) => setValue({ slots: { ...slots, [slot]: n } })}
+          onChange={(n) => setValue({ ...value, slots: { ...slots, [slot]: n } })}
         />
       ))}
+      <div className="mt-4 border-t border-line pt-4">
+        <p className="chyron text-accent">{s.roster.limitsTitle}</p>
+        <p className="pb-2 pt-1 text-sm text-muted">{s.roster.limitsHint}</p>
+        {POSITIONS.map((pos) => {
+          const limit = value.positionLimits[pos];
+          const floor = Math.max(1, slots[pos]);
+          return (
+            <Stepper
+              key={pos}
+              label={`${SLOT_LABELS[pos]} max`}
+              // 0 on the stepper means "no limit".
+              value={limit ?? 0}
+              display={limit === null ? s.roster.noLimit : undefined}
+              min={0}
+              max={25}
+              onChange={(n) => {
+                // Below the starting spots means "no limit"; up from "no limit" starts at the floor.
+                const next = n === 0 || (limit !== null && n < floor) ? null : limit === null ? floor : n;
+                setValue({ ...value, positionLimits: { ...value.positionLimits, [pos]: next } });
+              }}
+            />
+          );
+        })}
+      </div>
     </SectionForm>
   );
 }

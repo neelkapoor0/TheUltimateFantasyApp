@@ -13,6 +13,8 @@ import {
   rosterSize,
   sectionLockReason,
   starterSlots,
+  leagueSettingsSchema,
+  upgradeSettings,
   type LeagueSettings,
 } from ".";
 import { statLabel } from "@/domain/scoring/stats";
@@ -241,5 +243,35 @@ describe("applySectionChange", () => {
     const extra = applySectionChange(before, "draft", { ...before.draft, sneaky: true });
     // Unknown keys are stripped by the schema rather than stored.
     expect(extra.ok && "sneaky" in extra.settings.draft).toBe(false);
+  });
+});
+
+describe("position limits", () => {
+  it("default to ESPN's maximums", () => {
+    expect(defaultSettings().roster.positionLimits).toEqual({ QB: 4, RB: 8, WR: 8, TE: 3, K: 3, DST: 3 });
+  });
+
+  it("superflex adds a superflex slot and keeps 16 drafted spots", () => {
+    const { slots } = defaultSettings({ format: "superflex" }).roster;
+    expect(slots.SUPERFLEX).toBe(1);
+    expect(rosterSize(slots)).toBe(rosterSize(defaultSettings().roster.slots));
+  });
+
+  it("can't be lower than the starting spots at that position", () => {
+    const s = clone(defaultSettings());
+    s.roster.slots.RB = 3;
+    s.roster.positionLimits.RB = 2;
+    const parsed = leagueSettingsSchema.safeParse(s);
+    expect(parsed.success).toBe(false);
+    s.roster.positionLimits.RB = null;
+    expect(leagueSettingsSchema.safeParse(s).success).toBe(true);
+  });
+
+  it("older leagues without limits upgrade to no limits", () => {
+    const s = clone(defaultSettings()) as unknown as { roster: Record<string, unknown> };
+    delete s.roster.positionLimits;
+    const upgraded = upgradeSettings(s) as { roster: { positionLimits: Record<string, null> } };
+    expect(Object.values(upgraded.roster.positionLimits).every((v) => v === null)).toBe(true);
+    expect(leagueSettingsSchema.safeParse(upgraded).success).toBe(true);
   });
 });

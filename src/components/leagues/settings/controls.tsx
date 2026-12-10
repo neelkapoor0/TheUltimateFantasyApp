@@ -206,12 +206,15 @@ export function Stepper({
   onChange,
   min,
   max,
+  display,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
   min: number;
   max: number;
+  /** Shown instead of the number (e.g. "No limit"). */
+  display?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
@@ -220,8 +223,8 @@ export function Stepper({
         <StepButton label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
           −
         </StepButton>
-        <span className="w-8 text-center text-lg font-bold tabular-nums" aria-live="polite">
-          {value}
+        <span className={display ? "w-16 text-center font-mono text-[11px] font-bold uppercase text-muted" : "w-8 text-center text-lg font-bold tabular-nums"} aria-live="polite">
+          {display ?? value}
         </span>
         <StepButton label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
           +

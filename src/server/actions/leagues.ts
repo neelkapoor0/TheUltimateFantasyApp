@@ -75,7 +75,7 @@ export async function createLeague(_prev: FormState, formData: FormData): Promis
 
   const settings = defaultSettings({
     teamCount,
-    preset: preset === "half_ppr" || preset === "standard" ? preset : "ppr",
+    format: preset === "half_ppr" || preset === "standard" || preset === "superflex" ? preset : "ppr",
   });
 
   const { data, error } = await createAdminClient().rpc("create_league", {

@@ -76,17 +76,33 @@ export function defaultPlayoffTeams(teamCount: number): number {
   return 6;
 }
 
+/** ESPN's position maximums: how many players a team can hold at each position. */
+export const ESPN_POSITION_LIMITS = { QB: 4, RB: 8, WR: 8, TE: 3, K: 3, DST: 3 } as const;
+
+export type LeagueFormat = ScoringPreset | "superflex";
+export const FORMAT_LABELS: Record<LeagueFormat, string> = {
+  ppr: "ESPN Standard (PPR)",
+  half_ppr: "Half-PPR",
+  standard: "Standard (no PPR)",
+  superflex: "Superflex (PPR)",
+};
+
 /** ESPN-style defaults for a new league. Every value is editable later. */
 export function defaultSettings({
   teamCount = 10,
   preset = "ppr",
-}: { teamCount?: number; preset?: ScoringPreset } = {}): LeagueSettings {
+  format,
+}: { teamCount?: number; preset?: ScoringPreset; format?: LeagueFormat } = {}): LeagueSettings {
+  const superflex = format === "superflex";
+  const scoringPreset: ScoringPreset = format && format !== "superflex" ? format : preset;
   return {
     version: SETTINGS_VERSION,
     teamCount,
-    scoring: defaultScoring(preset),
+    scoring: defaultScoring(scoringPreset),
     roster: {
-      slots: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SUPERFLEX: 0, RB_WR: 0, WR_TE: 0, K: 1, DST: 1, BENCH: 7, IR: 1 },
+      // ESPN standard: 9 starters + 7 bench = 16 drafted, plus 1 IR.
+      slots: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SUPERFLEX: superflex ? 1 : 0, RB_WR: 0, WR_TE: 0, K: 1, DST: 1, BENCH: superflex ? 6 : 7, IR: 1 },
+      positionLimits: { ...ESPN_POSITION_LIMITS },
     },
     lineup: { lockMode: "kickoff", allowFutureWeeks: true },
     waivers: {

@@ -92,6 +92,8 @@ export const scoringSchema = z.object({
 
 const slotCount = (max: number) => z.number().int().min(0).max(max);
 
+const positionLimit = z.number().int().min(1).max(25).nullable();
+
 export const rosterSchema = z.object({
   slots: z.object({
     QB: slotCount(4),
@@ -106,6 +108,18 @@ export const rosterSchema = z.object({
     DST: slotCount(2),
     BENCH: slotCount(15),
     IR: slotCount(5),
+  }),
+  /**
+   * Most players a team can roster at each position (IR included), like
+   * ESPN's position maximums. null = no limit.
+   */
+  positionLimits: z.object({
+    QB: positionLimit,
+    RB: positionLimit,
+    WR: positionLimit,
+    TE: positionLimit,
+    K: positionLimit,
+    DST: positionLimit,
   }),
 });
 
@@ -192,6 +206,16 @@ export const leagueSettingsSchema = z
     }
     if (starters > 20) {
       ctx.addIssue({ code: "custom", path: ["roster", "slots"], message: "A lineup can have at most 20 starters." });
+    }
+    for (const pos of ["QB", "RB", "WR", "TE", "K", "DST"] as const) {
+      const limit = s.roster.positionLimits[pos];
+      if (limit !== null && limit < s.roster.slots[pos]) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["roster", "positionLimits", pos],
+          message: `The ${SLOT_LABELS[pos]} limit can't be lower than the ${s.roster.slots[pos]} ${SLOT_LABELS[pos]} starting spots.`,
+        });
+      }
     }
 
     if (s.schedule.playoffTeams > s.teamCount) {

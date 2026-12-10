@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { leagueCopy } from "@/copy/leagues";
-import { PRESET_LABELS } from "@/domain/settings/defaults";
+import { FORMAT_LABELS } from "@/domain/settings/defaults";
 import { MAX_TEAMS, MIN_TEAMS } from "@/domain/settings/schema";
 import { createLeague } from "@/server/actions/leagues";
 import { idleState } from "@/server/actions/form-state";
@@ -12,7 +12,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { TimeZoneInput } from "@/components/profile/time-zone-input";
 
 const COUNTS = Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i);
-const PRESETS = ["ppr", "half_ppr", "standard"] as const;
+const FORMATS = ["ppr", "half_ppr", "standard", "superflex"] as const;
 
 export function CreateLeagueForm({ defaultTimeZone }: { defaultTimeZone: string }) {
   const [state, action] = useActionState(createLeague, idleState);
@@ -40,9 +40,9 @@ export function CreateLeagueForm({ defaultTimeZone }: { defaultTimeZone: string 
       <Field>
         <Label htmlFor="preset">{leagueCopy.create.scoring}</Label>
         <Select id="preset" name="preset" defaultValue={v.preset || "ppr"}>
-          {PRESETS.map((p) => (
+          {FORMATS.map((p) => (
             <option key={p} value={p}>
-              {PRESET_LABELS[p]}
+              {FORMAT_LABELS[p]}
             </option>
           ))}
         </Select>
