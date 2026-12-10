@@ -1,6 +1,7 @@
 import "server-only";
 import { fantasyPoints, type StatLine } from "@/domain/scoring/engine";
 import type { Position } from "@/domain/settings/schema";
+import { flavorForReception } from "@/domain/rankings";
 import { createClient } from "@/lib/supabase/server";
 import type { LeagueDetail } from "@/server/leagues";
 import { leaguePool } from "@/server/transactions";
@@ -29,6 +30,7 @@ export interface DraftPick {
   position: Position;
   team: string | null;
   rank: number | null;
+  posRank: number | null;
   auto: boolean;
 }
 
@@ -65,7 +67,7 @@ export async function getDraft(league: LeagueDetail): Promise<DraftInfo | null> 
   if (!draft) return null;
   const { data: rows } = await supabase
     .from("draft_picks")
-    .select("overall, round, team_id, player_id, auto, player:nfl_players(full_name, position, team, search_rank)")
+    .select("overall, round, team_id, player_id, auto, player:nfl_players(full_name, position, team)")
     .eq("draft_id", draft.id)
     .order("overall");
   type Row = {
@@ -74,8 +76,10 @@ export async function getDraft(league: LeagueDetail): Promise<DraftInfo | null> 
     team_id: string;
     player_id: string;
     auto: boolean;
-    player: { full_name: string; position: Position; team: string | null; search_rank: number | null } | null;
+    player: { full_name: string; position: Position; team: string | null } | null;
   };
+  const picked = ((rows ?? []) as unknown as Row[]);
+  const ranks = await rankMap(league, picked.map((r) => r.player_id));
   return {
     id: draft.id as string,
     type: draft.type as DraftInfo["type"],
@@ -83,7 +87,7 @@ export async function getDraft(league: LeagueDetail): Promise<DraftInfo | null> 
     pickSeconds: draft.pick_seconds as number,
     teamOrder: (draft.team_order as string[]) ?? [],
     clock,
-    picks: ((rows ?? []) as unknown as Row[]).map((r) => ({
+    picks: picked.map((r) => ({
       overall: r.overall,
       round: r.round,
       teamId: r.team_id,
@@ -91,7 +95,8 @@ export async function getDraft(league: LeagueDetail): Promise<DraftInfo | null> 
       name: r.player?.full_name ?? r.player_id,
       position: r.player?.position ?? "WR",
       team: r.player?.team ?? null,
-      rank: r.player?.search_rank ?? null,
+      rank: ranks.get(r.player_id)?.overall ?? null,
+      posRank: ranks.get(r.player_id)?.posRank ?? null,
       auto: r.auto,
     })),
   };
@@ -103,6 +108,9 @@ export interface DraftablePlayerRow {
   position: Position;
   team: string | null;
   rank: number | null;
+  posRank: number | null;
+  /** Expected points per game from the rankings. */
+  ppg: number | null;
   injury: string | null;
   /** Season points so far, in league scoring where a projection exists. */
   seasonPoints: number;
@@ -117,11 +125,26 @@ export async function draftablePlayers(league: LeagueDetail): Promise<DraftableP
     name: p.full_name,
     position: p.position,
     team: p.team,
-    rank: p.search_rank,
+    rank: p.fantasy_rank,
+    posRank: p.pos_rank,
+    ppg: p.rank_ppg === null ? null : Number(p.rank_ppg),
     injury: p.injury_status,
     seasonPoints: p.ppr_points,
     projected: p.proj_stats ? fantasyPoints(p.proj_stats as StatLine, league.settings.scoring, p.position) : p.proj_points,
   }));
+}
+
+/** Current fantasy ranks (league flavor) for some players. */
+export async function rankMap(league: LeagueDetail, ids: string[]): Promise<Map<string, { overall: number; posRank: number }>> {
+  if (ids.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("player_ranks")
+    .select("player_id, overall, pos_rank")
+    .eq("season", league.season)
+    .eq("flavor", flavorForReception(league.settings.scoring.points.rec))
+    .in("player_id", ids);
+  return new Map((data ?? []).map((r) => [r.player_id as string, { overall: r.overall as number, posRank: r.pos_rank as number }]));
 }
 
 export async function myQueue(teamId: string): Promise<string[]> {

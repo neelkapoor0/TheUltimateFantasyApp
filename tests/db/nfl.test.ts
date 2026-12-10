@@ -149,6 +149,17 @@ describe("sync jobs (fixture provider)", () => {
     const qbs = (await browse("rank", ", p_position => 'QB'")).rows;
     expect(qbs.every((r) => r.id.includes("QB"))).toBe(true);
 
+    // The jobs ranked everyone, in every flavor, and "rank" sorts by our rank, not search_rank.
+    const { rows: flavors } = await t.db.query<{ flavor: string; n: number }>(
+      "select flavor, count(*)::int as n from public.player_ranks where season = $1 group by flavor order by flavor",
+      [SEASON],
+    );
+    expect(flavors.map((f) => f.flavor)).toEqual(["half", "ppr", "std"]);
+    const byRank = (await browse("rank")).rows as unknown as Array<{ fantasy_rank: number | null; pos_rank: number | null; position: string }>;
+    const ranks = byRank.map((r) => r.fantasy_rank);
+    expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(byRank.every((r) => r.position !== "K" && r.position !== "DST")).toBe(true);
+
     // Teamless players are hidden unless asked for.
     await t.asService((tx) => tx.query("update public.nfl_players set team = null where id = $1", [byPoints[0].id]));
     expect((await browse("points")).rows.map((r) => r.id)).not.toContain(byPoints[0].id);

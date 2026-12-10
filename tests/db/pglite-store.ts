@@ -117,6 +117,24 @@ export function pgliteNflStore(t: TestDb): NflStore {
         }
       });
     },
+    async listProjections(season, week) {
+      const { rows } = await t.db.query<{ player_id: string; stats: StoredStat["stats"] }>(
+        "select player_id, stats from public.projections where season = $1 and week = $2 and source = 'in_house'",
+        [season, week],
+      );
+      return new Map(rows.map((r) => [r.player_id, r.stats]));
+    },
+    async replaceRanks(season, rows) {
+      await svc(async (tx) => {
+        await tx.query("delete from public.player_ranks where season = $1", [season]);
+        for (const r of rows) {
+          await tx.query(
+            `insert into public.player_ranks (player_id, season, flavor, overall, pos_rank, value, ppg) values ($1,$2,$3,$4,$5,$6,$7)`,
+            [r.playerId, season, r.flavor, r.overall, r.posRank, r.value, r.ppg],
+          );
+        }
+      });
+    },
     async setSyncState(job, state) {
       await svc(async (tx) => {
         await tx.query(

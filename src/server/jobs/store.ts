@@ -2,6 +2,7 @@ import type { StatLine } from "@/domain/scoring/engine";
 import type { Position } from "@/domain/settings/schema";
 import type { GameRecord, PlayerRecord } from "@/providers/types";
 import type { SeasonTotal } from "@/domain/stats/season";
+import type { RankFlavor, RankRow } from "@/domain/rankings";
 
 /** Everything the NFL sync jobs need from storage. */
 export interface StoredStat {
@@ -41,6 +42,10 @@ export interface NflStore {
   upsertProjections(rows: Array<{ playerId: string; season: number; week: number; stats: StatLine; pprPoints?: number }>): Promise<void>;
   /** Replace a season's totals (players without games that season are removed). */
   replaceSeasonTotals(season: number, rows: SeasonTotal[]): Promise<void>;
+  /** One week's in-house projections, by player. */
+  listProjections(season: number, week: number): Promise<Map<string, StatLine>>;
+  /** Replace a season's fantasy rankings (every flavor given). */
+  replaceRanks(season: number, rows: Array<RankRow & { flavor: RankFlavor }>): Promise<void>;
   setSyncState(job: string, state: SyncState): Promise<void>;
 }
 

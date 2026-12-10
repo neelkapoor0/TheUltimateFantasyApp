@@ -50,6 +50,10 @@ export interface BrowseRow {
   team: string | null;
   injury_status: string | null;
   search_rank: number | null;
+  /** Our fantasy rank (PPR overall, or the league's flavor in league lists). */
+  fantasy_rank: number | null;
+  pos_rank: number | null;
+  rank_ppg: number | null;
   games: number;
   ppr_points: number;
   last_week: number | null;

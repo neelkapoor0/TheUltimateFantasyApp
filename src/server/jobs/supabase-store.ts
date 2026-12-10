@@ -241,6 +241,40 @@ export function supabaseNflStore(db: SupabaseClient): NflStore {
       await write("prune season totals", () => db.from("player_season_stats").delete().eq("season", season).lt("updated_at", now));
     },
 
+    async listProjections(season, week) {
+      const rows = await selectAll<Record<string, unknown>>(
+        (from, to) =>
+          db
+            .from("projections")
+            .select("player_id, stats")
+            .eq("season", season)
+            .eq("week", week)
+            .eq("source", "in_house")
+            .order("player_id")
+            .range(from, to),
+        "list projections",
+      );
+      return new Map(rows.map((r) => [r.player_id as string, r.stats as StatLine]));
+    },
+
+    async replaceRanks(season, rows) {
+      const now = new Date().toISOString();
+      const mapped = rows.map((r) => ({
+        player_id: r.playerId,
+        season,
+        flavor: r.flavor,
+        overall: r.overall,
+        pos_rank: r.posRank,
+        value: r.value,
+        ppg: r.ppg,
+        updated_at: now,
+      }));
+      for (const part of chunks(mapped)) {
+        await write("upsert ranks", () => db.from("player_ranks").upsert(part, { onConflict: "season,flavor,player_id" }));
+      }
+      await write("prune ranks", () => db.from("player_ranks").delete().eq("season", season).lt("updated_at", now));
+    },
+
     async setSyncState(job, state: SyncState) {
       const now = new Date().toISOString();
       const row: Record<string, unknown> = { job, status: state.status, message: state.message ?? null };

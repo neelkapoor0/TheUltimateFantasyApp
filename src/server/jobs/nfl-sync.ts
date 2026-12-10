@@ -7,6 +7,7 @@ import type { Position } from "@/domain/settings/schema";
 import type { Providers } from "@/providers";
 import { resolveGsisIds } from "@/providers/idmap";
 import { seasonTotals } from "@/domain/stats/season";
+import { RANK_FLAVORS, rankPlayers, type RankFlavor, type RankInput, type RankRow } from "@/domain/rankings";
 import type { NflStore, StoredStat } from "./store";
 
 export interface JobResult {
@@ -117,10 +118,11 @@ export async function syncStats(store: NflStore, providers: Providers, season: n
     written += rows.length;
   }
   const totals = await refreshSeasonTotals(store, season);
+  const ranked = await refreshRanks(store, season);
   return {
     message: `Synced ${written} stat lines for ${season} weeks [${targets.join(", ")}]${unmatched ? `, ${unmatched} unmatched` : ""}.`,
     // Listed on the admin page; usually fullbacks and practice-squad call-ups.
-    details: { season, weeks: targets, written, unmatched, unmatchedNames: [...unmatchedNames].sort().slice(0, 40), seasonTotals: totals },
+    details: { season, weeks: targets, written, unmatched, unmatchedNames: [...unmatchedNames].sort().slice(0, 40), seasonTotals: totals, ranked },
   };
 }
 
@@ -131,6 +133,53 @@ export async function refreshSeasonTotals(store: NflStore, season: number): Prom
   const totals = seasonTotals(stats, (id) => positionOf.get(id));
   await store.replaceSeasonTotals(season, totals);
   return totals.length;
+}
+
+const FLAVOR_SCORING: Record<RankFlavor, ReturnType<typeof defaultScoring>> = {
+  ppr: defaultScoring("ppr"),
+  half: defaultScoring("half_ppr"),
+  std: defaultScoring("standard"),
+};
+
+/**
+ * Rebuild fantasy rankings (src/domain/rankings) for every scoring flavor from
+ * this season's box scores, last season's averages and the current week's
+ * projections. Returns how many players were ranked per flavor.
+ */
+export async function refreshRanks(store: NflStore, season: number): Promise<number> {
+  const [players, stats, prior, games] = await Promise.all([store.listPlayers(), store.listStats(season), store.listStats(season - 1), store.listGames(season)]);
+  const week = currentWeek(games);
+  const projections = week ? await store.listProjections(season, week) : new Map<string, StatLine>();
+  const byPlayer = new Map<string, StoredStat[]>();
+  for (const s of stats) byPlayer.set(s.playerId, [...(byPlayer.get(s.playerId) ?? []), s]);
+  const priorBy = new Map<string, StoredStat[]>();
+  for (const s of prior) priorBy.set(s.playerId, [...(priorBy.get(s.playerId) ?? []), s]);
+
+  const all: Array<RankRow & { flavor: RankFlavor }> = [];
+  let count = 0;
+  for (const flavor of RANK_FLAVORS) {
+    const scoring = FLAVOR_SCORING[flavor];
+    const inputs: RankInput[] = players.map((p) => {
+      const mine = byPlayer.get(p.id) ?? [];
+      const before = priorBy.get(p.id) ?? [];
+      const proj = projections.get(p.id);
+      return {
+        playerId: p.id,
+        position: p.position,
+        team: p.team,
+        active: p.active,
+        injuryStatus: p.injuryStatus,
+        games: mine.map((g) => ({ week: g.week, points: fantasyPoints(g.stats, scoring, p.position) })),
+        priorPpg: before.length ? before.reduce((n, g) => n + fantasyPoints(g.stats, scoring, p.position), 0) / before.length : null,
+        projected: proj ? fantasyPoints(proj, scoring, p.position) : null,
+      };
+    });
+    const ranked = rankPlayers(inputs);
+    count = ranked.length;
+    for (const r of ranked) all.push({ ...r, flavor });
+  }
+  await store.replaceRanks(season, all);
+  return count;
 }
 
 /** Project the given week (default: the current week) for every rostered-position player. */
@@ -178,7 +227,8 @@ export async function computeProjections(store: NflStore, season: number, week?:
     rows.push({ playerId: p.id, season, week: target, stats: projected, pprPoints: Math.round(fantasyPoints(projected, ppr, p.position) * 100) / 100 });
   }
   await store.upsertProjections(rows);
-  return { message: `Projected ${rows.length} players for ${season} week ${target}.`, details: { season, week: target, count: rows.length } };
+  const ranked = await refreshRanks(store, season);
+  return { message: `Projected ${rows.length} players for ${season} week ${target}; ranked ${ranked}.`, details: { season, week: target, count: rows.length, ranked } };
 }
 
 function groupGames(stats: StoredStat[]): Map<string, GameStats[]> {
