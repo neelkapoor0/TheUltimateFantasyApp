@@ -254,6 +254,11 @@ export async function seedDemoTrade(db: SupabaseClient, seasonId: string, teamId
   const { data: done } = await db.from("trades").select("status").eq("id", trade.id).single();
   if (done?.status !== "completed") throw new Error(`Demo trade did not go through: ${result ?? done?.status}`);
   must(await db.from("trades").update({ created_at: at, responded_at: at, processed_at: at }).eq("id", trade.id), "backdate trade");
+  // The league's moves list shows the trade's transaction, so date that too.
+  must(
+    await db.from("transactions").update({ created_at: at }).eq("season_id", seasonId).eq("kind", "trade").eq("team_id", a).eq("other_team_id", b).gte("created_at", new Date(Date.now() - 3_600_000).toISOString()),
+    "backdate trade move",
+  );
   return trade.id;
 }
 
@@ -261,8 +266,9 @@ export async function seedDemoTrade(db: SupabaseClient, seasonId: string, teamId
  * Fake managers who actually set their lineups: for each week, every team in
  * a demo league (one with demo-manager accounts) starts its best players by
  * their average over the earlier weeks, and nobody on bye unless the
- * roster has no one else for the slot. Run before scoring
- * those weeks (`pnpm replay --demo-lineups`). From `currentWeek` on, only the
+ * roster has no one else for the slot. Each week uses the roster as it was
+ * then, so a traded player starts for his old team before the trade. Run
+ * before scoring those weeks (`pnpm replay --demo-lineups`). From `currentWeek` on, only the
  * fake managers' teams are set, so your own team is yours to manage. Real
  * leagues are never touched.
  */
@@ -312,13 +318,32 @@ export async function setDemoLineups(
       }
       if (stats.length < 1000) break;
     }
+    // Rosters as of each week: a player traded later still belongs to his old team.
+    const trades = row<Array<{ processed_at: string; trade_items: Array<{ player_id: string; from_team_id: string }> }>>(
+      await db.from("trades").select("processed_at, trade_items(player_id, from_team_id)").eq("season_id", s.id).eq("status", "completed").order("processed_at", { ascending: false }),
+      "demo trades",
+    );
+    const weekStart = new Map<number, number>();
+    if (trades.length > 0) {
+      const games = row<Array<{ week: number; kickoff: string }>>(await db.from("nfl_games").select("week, kickoff").eq("season", season), "demo kickoffs");
+      for (const g of games) weekStart.set(g.week, Math.min(weekStart.get(g.week) ?? Infinity, Date.parse(g.kickoff)));
+    }
+    const ownerAt = (week: number) => {
+      const owner = new Map(roster.map((r) => [r.player_id, r.team_id]));
+      for (const t of trades) {
+        if (Date.parse(t.processed_at) < (weekStart.get(week) ?? Infinity)) continue;
+        for (const item of t.trade_items) owner.set(item.player_id, item.from_team_id);
+      }
+      return owner;
+    };
     const teams = [...new Set(roster.map((r) => r.team_id))];
     for (const week of weeks) {
       const onField = playing.get(week) ?? new Set<string>();
+      const owner = ownerAt(week);
       for (const teamId of teams) {
         if (week >= currentWeek && !fakeTeams.has(teamId)) continue;
         const pool = roster
-          .filter((r) => r.team_id === teamId)
+          .filter((r) => owner.get(r.player_id) === teamId)
           .map((r) => {
             const earlier = [...(points.get(r.player_id) ?? new Map<number, number>())].filter(([w]) => w < week).map(([, p]) => p);
             const avg = earlier.length ? earlier.reduce((a, b) => a + b, 0) / earlier.length : 5;
