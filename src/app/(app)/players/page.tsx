@@ -8,6 +8,8 @@ import { NFL_TEAM_ABBRS } from "@/providers/teams";
 import { requireOnboardedUser } from "@/server/auth";
 import { browsePlayers, getNflWeek, PLAYER_SORTS, type PlayerSort } from "@/server/players";
 import { rowNumbers } from "@/components/players/row-numbers";
+import { GradeChip, RowTags } from "@/components/insights/row-tags";
+import { rowInsights } from "@/server/insights";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { BroadcastTitle } from "@/components/broadcast/broadcast-title";
 import { PlayerRow } from "@/components/players/player-row";
@@ -39,6 +41,7 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
 
   const { season, week } = await getNflWeek();
   const { players, total } = await browsePlayers({ season, week, q, position: pos, team, sort, includeInactive: all, page });
+  const insights = await rowInsights(players, season, week);
 
   const href = (patch: Record<string, string | number>) => {
     const next = new URLSearchParams({ ...(q && { q }), ...(pos && { pos }), ...(team && { team }), ...(sort !== "rank" && { sort }), ...(all && { all: "1" }) });
@@ -117,7 +120,7 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
         <>
           <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface/90 sheen">
             {players.map((p) => {
-              const n = rowNumbers(p, sort);
+              const n = rowNumbers(p, sort, undefined, { bye: insights.get(p.id)?.bye });
               return (
                 <PlayerRow
                   key={p.id}
@@ -126,7 +129,13 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
                   position={p.position}
                   team={p.team}
                   injuryStatus={p.injury_status}
-                  detail={n.detail}
+                  tags={<RowTags insight={insights.get(p.id)} />}
+                  detail={
+                    <>
+                      <GradeChip insight={insights.get(p.id)} />
+                      {n.detail}
+                    </>
+                  }
                   value={n.value}
                   valueLabel={n.label}
                   sub={n.sub}

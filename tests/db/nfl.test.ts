@@ -155,6 +155,25 @@ describe("sync jobs (fixture provider)", () => {
       [SEASON],
     );
     expect(flavors.map((f) => f.flavor)).toEqual(["half", "ppr", "std"]);
+    // Vibes for everyone with four or more games; none for fewer.
+    const { rows: vibeRows } = await t.db.query<{ vibes: { games: number; boom: number; floor: number; ceiling: number } | null; games: number }>(
+      `select r.vibes, coalesce(s.games, 0) as games from public.player_ranks r
+         left join public.player_season_stats s on s.player_id = r.player_id and s.season = r.season
+        where r.season = $1 and r.flavor = 'ppr'`,
+      [SEASON],
+    );
+    expect(vibeRows.some((r) => r.vibes !== null)).toBe(true);
+    for (const r of vibeRows) {
+      expect(r.vibes === null).toBe(r.games < 4);
+      if (r.vibes) expect(r.vibes.floor).toBeLessThanOrEqual(r.vibes.ceiling);
+    }
+    // Defenses ranked 1..n per position and flavor.
+    const { rows: dvp } = await t.db.query<{ flavor: string; position: string; n: number; max: number }>(
+      `select flavor, "position", count(*)::int as n, max(rank)::int as max from public.defense_ranks where season = $1 group by 1, 2`,
+      [SEASON],
+    );
+    expect(dvp.length).toBeGreaterThanOrEqual(3 * 4);
+    expect(dvp.every((d) => d.n === d.max)).toBe(true);
     const byRank = (await browse("rank")).rows as unknown as Array<{ fantasy_rank: number | null; pos_rank: number | null; position: string }>;
     const ranks = byRank.map((r) => r.fantasy_rank);
     expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);

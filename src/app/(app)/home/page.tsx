@@ -16,6 +16,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { LeagueCard } from "@/components/leagues/league-card";
 import { ScoreBug } from "@/components/broadcast/score-bug";
 import { Ticker, type TickerItem } from "@/components/broadcast/ticker";
+import { ForYou } from "@/components/insights/for-you";
+import { forYouFeed, type FeedCard } from "@/server/insights";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -24,6 +26,7 @@ interface GameDayLeague {
   week: number;
   mine: Bug | null;
   ticker: TickerItem[];
+  feed: FeedCard[];
 }
 
 /** This week's matchups in every league where the season is underway. */
@@ -32,10 +35,10 @@ async function gameDay(user: CurrentUser, leagues: LeagueSummary[]): Promise<Gam
   return Promise.all(
     live.map(async (summary) => {
       const league = await getLeague(summary.id, user);
-      const [view, standings] = await Promise.all([getWeekView(league), getStandings(league)]);
+      const [view, standings, feed] = await Promise.all([getWeekView(league), getStandings(league), forYouFeed(league)]);
       const records = recordMap(standings.rows);
       const bugs = view.matchups.map((m) => bugFor(league, view, m, records));
-      return { league: summary, week: view.week, mine: bugs.find((b) => b.mine) ?? null, ticker: tickerItems(bugs, live.length > 1 ? summary.name : undefined) };
+      return { league: summary, week: view.week, mine: bugs.find((b) => b.mine) ?? null, ticker: tickerItems(bugs, live.length > 1 ? summary.name : undefined), feed };
     }),
   );
 }
@@ -80,6 +83,8 @@ export default async function HomePage() {
                   )}
                 </section>
               ) : null}
+
+              <ForYou cards={interleave(games.map((g) => g.feed))} />
 
               {drafting.map((l) => (
                 <Card key={l.id} className="relative overflow-hidden">
@@ -138,4 +143,11 @@ export default async function HomePage() {
       </Authed>
     </Suspense>
   );
+}
+
+/** One card from each league in turn, so one league doesn't bury the rest. */
+function interleave<T>(lists: T[][]): T[] {
+  const out: T[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
 }

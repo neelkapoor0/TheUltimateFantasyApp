@@ -7,6 +7,7 @@ import type { Position } from "@/domain/settings/schema";
 import type { Providers } from "@/providers";
 import { resolveGsisIds } from "@/providers/idmap";
 import { seasonTotals } from "@/domain/stats/season";
+import { defenseRanks, vibes, type DefenseAllowed, type Vibes } from "@/domain/insights/player";
 import { RANK_FLAVORS, rankPlayers, type RankFlavor, type RankInput, type RankRow } from "@/domain/rankings";
 import type { NflStore, StoredStat } from "./store";
 
@@ -155,10 +156,18 @@ export async function refreshRanks(store: NflStore, season: number): Promise<num
   const priorBy = new Map<string, StoredStat[]>();
   for (const s of prior) priorBy.set(s.playerId, [...(priorBy.get(s.playerId) ?? []), s]);
 
-  const all: Array<RankRow & { flavor: RankFlavor }> = [];
+  const all: Array<RankRow & { flavor: RankFlavor; vibes: Vibes | null }> = [];
+  const defenses: Array<DefenseAllowed & { flavor: RankFlavor }> = [];
+  const positionOf = new Map(players.map((p) => [p.id, p.position]));
   let count = 0;
   for (const flavor of RANK_FLAVORS) {
     const scoring = FLAVOR_SCORING[flavor];
+    const allowed: Array<{ defense: string; position: Position; gameId: string; points: number }> = [];
+    for (const s of stats) {
+      const position = positionOf.get(s.playerId);
+      if (position && s.opponent) allowed.push({ defense: s.opponent, position, gameId: s.gameId, points: fantasyPoints(s.stats, scoring, position) });
+    }
+    for (const d of defenseRanks(allowed)) defenses.push({ ...d, flavor });
     const inputs: RankInput[] = players.map((p) => {
       const mine = byPlayer.get(p.id) ?? [];
       const before = priorBy.get(p.id) ?? [];
@@ -176,9 +185,14 @@ export async function refreshRanks(store: NflStore, season: number): Promise<num
     });
     const ranked = rankPlayers(inputs);
     count = ranked.length;
-    for (const r of ranked) all.push({ ...r, flavor });
+    const gamesOf = new Map(inputs.map((i) => [i.playerId, i.games]));
+    for (const r of ranked) {
+      const games = [...(gamesOf.get(r.playerId) ?? [])].sort((a, b) => a.week - b.week).map((g) => g.points);
+      all.push({ ...r, flavor, vibes: vibes(games, r.position, flavor) });
+    }
   }
   await store.replaceRanks(season, all);
+  await store.replaceDefenseRanks(season, defenses);
   return count;
 }
 

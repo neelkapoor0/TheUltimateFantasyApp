@@ -3,6 +3,7 @@ import { leagueCopy } from "@/copy/leagues";
 import { seasonCopy } from "@/copy/season";
 import { txCopy } from "@/copy/transactions";
 import { draftCopy } from "@/copy/draft";
+import { insightsCopy } from "@/copy/insights";
 import { requireOnboardedUser } from "@/server/auth";
 import { getLeague, listMyLeagues } from "@/server/leagues";
 import { LeagueSwitcher } from "@/components/leagues/league-switcher";
@@ -46,6 +47,7 @@ async function LeagueHeader({ params }: { params: Promise<{ leagueId: string }> 
           { href: `${base}/trades`, label: txCopy.tabs.trades },
           { href: `${base}/draft`, label: draftCopy.tab },
           { href: `${base}/standings`, label: seasonCopy.tabs.standings },
+          { href: `${base}/stats`, label: insightsCopy.tab },
           { href: `${base}/members`, label: leagueCopy.home.members },
           { href: `${base}/settings`, label: leagueCopy.home.settings },
         ]}

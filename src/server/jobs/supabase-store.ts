@@ -267,12 +267,22 @@ export function supabaseNflStore(db: SupabaseClient): NflStore {
         pos_rank: r.posRank,
         value: r.value,
         ppg: r.ppg,
+        vibes: r.vibes ?? null,
         updated_at: now,
       }));
       for (const part of chunks(mapped)) {
         await write("upsert ranks", () => db.from("player_ranks").upsert(part, { onConflict: "season,flavor,player_id" }));
       }
       await write("prune ranks", () => db.from("player_ranks").delete().eq("season", season).lt("updated_at", now));
+    },
+
+    async replaceDefenseRanks(season, rows) {
+      const now = new Date().toISOString();
+      const mapped = rows.map((r) => ({ season, flavor: r.flavor, position: r.position, defense: r.defense, ppg: r.ppg, rank: r.rank, updated_at: now }));
+      for (const part of chunks(mapped)) {
+        await write("upsert defense ranks", () => db.from("defense_ranks").upsert(part, { onConflict: "season,flavor,position,defense" }));
+      }
+      await write("prune defense ranks", () => db.from("defense_ranks").delete().eq("season", season).lt("updated_at", now));
     },
 
     async setSyncState(job, state: SyncState) {

@@ -17,6 +17,9 @@ import { ActionButton } from "@/components/leagues/action-form";
 import { TeamLogo } from "@/components/leagues/team-logo";
 import { PlayerRow } from "@/components/players/player-row";
 import { rowNumbers } from "@/components/players/row-numbers";
+import { GradeChip, RowTags } from "@/components/insights/row-tags";
+import { rowInsights } from "@/server/insights";
+import { flavorForReception } from "@/domain/rankings";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { MoveForm } from "@/components/transactions/move-form";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -65,6 +68,7 @@ async function LeaguePlayers({
     open ? nextWaiverRun(league) : Promise.resolve(null),
     leagueCurrentWeek(league.seasonId),
   ]);
+  const insights = await rowInsights(players, league.season, week, flavorForReception(league.settings.scoring.points.rec));
   const tradesOpen = deadline === null || week <= deadline;
   const myRoster = myTeamId ? (rosters.get(myTeamId) ?? []) : [];
   const rosterFull = myRoster.length >= limit;
@@ -237,7 +241,7 @@ async function LeaguePlayers({
         <>
           <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface/90 sheen">
             {players.map((p) => {
-              const n = rowNumbers(p, sort, league.settings.scoring, { showTeam: false });
+              const n = rowNumbers(p, sort, league.settings.scoring, { showTeam: false, bye: insights.get(p.id)?.bye });
               const owner = p.owner_team_id;
               const ownerLabel = owner
                 ? owner === myTeamId
@@ -292,8 +296,10 @@ async function LeaguePlayers({
                   position={p.position}
                   team={p.team}
                   injuryStatus={p.injury_status}
+                  tags={<RowTags insight={insights.get(p.id)} />}
                   detail={
                     <>
+                      <GradeChip insight={insights.get(p.id)} />
                       <span className={cn(owner === myTeamId && owner ? "text-accent" : p.waiver_clears_at && !owner ? "text-gold" : undefined)}>{ownerLabel}</span>
                       {" · "}
                       {n.detail}

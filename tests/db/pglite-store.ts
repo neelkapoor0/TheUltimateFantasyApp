@@ -129,9 +129,24 @@ export function pgliteNflStore(t: TestDb): NflStore {
         await tx.query("delete from public.player_ranks where season = $1", [season]);
         for (const r of rows) {
           await tx.query(
-            `insert into public.player_ranks (player_id, season, flavor, overall, pos_rank, value, ppg) values ($1,$2,$3,$4,$5,$6,$7)`,
-            [r.playerId, season, r.flavor, r.overall, r.posRank, r.value, r.ppg],
+            `insert into public.player_ranks (player_id, season, flavor, overall, pos_rank, value, ppg, vibes) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [r.playerId, season, r.flavor, r.overall, r.posRank, r.value, r.ppg, r.vibes ? JSON.stringify(r.vibes) : null],
           );
+        }
+      });
+    },
+    async replaceDefenseRanks(season, rows) {
+      await svc(async (tx) => {
+        await tx.query("delete from public.defense_ranks where season = $1", [season]);
+        for (const r of rows) {
+          await tx.query(`insert into public.defense_ranks (season, flavor, "position", defense, ppg, rank) values ($1,$2,$3,$4,$5,$6)`, [
+            season,
+            r.flavor,
+            r.position,
+            r.defense,
+            r.ppg,
+            r.rank,
+          ]);
         }
       });
     },

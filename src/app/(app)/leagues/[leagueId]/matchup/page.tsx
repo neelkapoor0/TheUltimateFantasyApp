@@ -8,9 +8,12 @@ import type { SlotType } from "@/domain/settings/schema";
 import { cn } from "@/lib/cn";
 import { requireOnboardedUser } from "@/server/auth";
 import { getLeague, type LeagueDetail } from "@/server/leagues";
-import { getStandings, getWeekView, pickWeek, type WeekView } from "@/server/matchups";
+import { getStandings, getWeekView, matchupScore, pickWeek, type WeekView } from "@/server/matchups";
 import { bugFor, recordMap, shortName } from "@/server/broadcast";
 import { lineupNote } from "@/features/commentary";
+import { insightsCopy } from "@/copy/insights";
+import { positionBattle, sweat } from "@/domain/insights";
+import { Meter } from "@/components/insights/stat-section";
 import { ScoreBug } from "@/components/broadcast/score-bug";
 import { Confetti } from "@/components/broadcast/confetti";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
@@ -110,6 +113,11 @@ async function Matchup({
 
       {away ? (
         <>
+          <Sweat
+            home={{ name: home.name, color: home.logo_color, players: homePlayers }}
+            away={{ name: away.name, color: away.logo_color, players: awayPlayers }}
+            score={matchupScore(view, m)}
+          />
           <SideBySide league={league} view={view} left={homePlayers} right={awayPlayers} bench={false} />
           <h2 className="font-display text-lg font-bold">{seasonCopy.lineup.bench}</h2>
           <SideBySide league={league} view={view} left={homePlayers} right={awayPlayers} bench />
@@ -185,5 +193,59 @@ function SideBySide({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Live win chance, who's still to play, and the position-by-position battle. */
+function Sweat({
+  home,
+  away,
+  score,
+}: {
+  home: { name: string; color: string; players: PlayerWeekScore[] };
+  away: { name: string; color: string; players: PlayerWeekScore[] };
+  score: ReturnType<typeof matchupScore>;
+}) {
+  const s = insightsCopy.sweat;
+  const final = score.status === "final";
+  const hs = sweat(home.players);
+  const as = sweat(away.players);
+  const battle = positionBattle(home.players, away.players, final);
+  const left = (x: { toPlay: number }) => (x.toPlay ? fill(s.toPlay, { n: String(x.toPlay) }) : s.allDone);
+  // The score bug above already shows win chance; this adds who's left and where it's being won.
+  return (
+    <section className="rounded-sm border border-line bg-surface">
+      <header className="border-b border-line px-4 pb-3 pt-4">
+        <h2 className="headline text-3xl">{score.status === "live" ? s.title : s.h2h}</h2>
+        {!final ? (
+          <div className="mt-1 flex justify-between text-[11px] text-muted">
+            <span>
+              {home.name}: {left(hs)}
+            </span>
+            <span>
+              {away.name}: {left(as)}
+            </span>
+          </div>
+        ) : null}
+      </header>
+      {battle.length > 0 ? (
+        <div className="px-4 py-3">
+          <ul className="space-y-1.5">
+            {battle.map((b) => {
+              const total = b.home + b.away;
+              return (
+                <li key={b.group} className="grid grid-cols-[3rem_1fr_2.5rem_1fr_3rem] items-center gap-2 text-sm">
+                  <span className={cn("score text-right text-lg", b.home > b.away ? "text-text" : "text-faint")}>{b.home.toFixed(1)}</span>
+                  <Meter value={total ? b.home / total : 0} tone={b.home > b.away ? "accent" : "muted"} className="rotate-180" />
+                  <span className="text-center font-mono text-[10px] font-bold text-faint">{b.group === "DST" ? "D/ST" : b.group}</span>
+                  <Meter value={total ? b.away / total : 0} tone={b.away > b.home ? "accent" : "muted"} />
+                  <span className={cn("score text-lg", b.away > b.home ? "text-text" : "text-faint")}>{b.away.toFixed(1)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </section>
   );
 }

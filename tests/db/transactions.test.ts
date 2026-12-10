@@ -620,3 +620,37 @@ describe("position limits", () => {
     expect(await ownerOf("fx-BUF-QB1")).toBe(alexTeam);
   });
 });
+
+describe("instance buzz", () => {
+  it("reports % rostered, % started and recent adds as counts only", async () => {
+    // The league seasons in these tests use YEAR; buzz counts this league only.
+    await seed(myTeam, "fx-KC-QB1", "fx-KC-RB1");
+    await addFA(alex, alexTeam, "fx-BUF-QB1");
+
+    const rows = await q<{ player_id: string; leagues: number; rostered: string; started: string; adds: number; drops: number }>(
+      outsider,
+      "select * from public.player_buzz($1, $2::text[]) order by player_id",
+      [YEAR, ["fx-BUF-QB1", "fx-KC-QB1", "fx-DAL-QB1"]],
+    );
+    const by = Object.fromEntries(rows.map((r) => [r.player_id, r]));
+    expect(by["fx-KC-QB1"]).toMatchObject({ leagues: 1, adds: 0 });
+    expect(Number(by["fx-KC-QB1"].rostered)).toBe(100);
+    expect(Number(by["fx-DAL-QB1"].rostered)).toBe(0);
+    expect(by["fx-BUF-QB1"].adds).toBe(1);
+    // Columns are aggregates: no team or league ids come back.
+    expect(Object.keys(rows[0]).sort()).toEqual(["adds", "drops", "leagues", "player_id", "rostered", "started"]);
+
+    const trending = await q<{ player_id: string; adds: number }>(outsider, "select * from public.trending_players($1, 5)", [YEAR]);
+    expect(trending[0]).toMatchObject({ player_id: "fx-BUF-QB1", adds: 1 });
+
+    await expectDbError(t.asAnon((tx) => tx.query("select * from public.player_buzz($1, $2::text[])", [YEAR, ["fx-KC-QB1"]])), /permission denied/);
+    await expectDbError(t.asUser(outsider, (tx) => tx.query("select * from public.buzz_seasons($1)", [YEAR])), /permission denied/);
+  });
+
+  it("counts a starter in the current week's lineup", async () => {
+    await seed(myTeam, "fx-KC-QB1");
+    await t.db.query("insert into public.lineup_entries (team_id, season_id, week, player_id, slot) values ($1, $2, 1, 'fx-KC-QB1', 'QB')", [myTeam, seasonId]);
+    const rows = await q<{ started: string }>(outsider, "select started from public.player_buzz($1, $2::text[])", [YEAR, ["fx-KC-QB1"]]);
+    expect(Number(rows[0].started)).toBe(100);
+  });
+});

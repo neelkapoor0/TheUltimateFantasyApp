@@ -9,6 +9,11 @@ import { summarizeLine } from "@/domain/stats/summary";
 import { nflColor } from "@/lib/nfl-colors";
 import { requireOnboardedUser } from "@/server/auth";
 import { getPlayer, playerOwnership } from "@/server/players";
+import { playerInsights, type PlayerInsights } from "@/server/insights";
+import { insightsCopy } from "@/copy/insights";
+import { posRankLabel } from "@/domain/rankings";
+import { Tag } from "@/components/ui/tag";
+import { Meter } from "@/components/insights/stat-section";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { InjuryBadge, PositionBadge } from "@/components/players/player-badges";
 import { TeamLogo } from "@/components/leagues/team-logo";
@@ -30,12 +35,15 @@ export default function PlayerPage({ params }: PageProps<"/players/[playerId]">)
 async function Player({ params }: { params: Promise<{ playerId: string }> }) {
   const { playerId } = await params;
   const user = await requireOnboardedUser();
-  const [{ player, week, gameLog, games, byeWeek, projection }, ownership] = await Promise.all([getPlayer(playerId), playerOwnership(playerId, user.id)]);
+  const [{ player, season, week, gameLog, games, byeWeek, projection }, ownership] = await Promise.all([getPlayer(playerId), playerOwnership(playerId, user.id)]);
   const color = player.team_info?.color ?? nflColor(player.team);
   const points = gameLog.map((g) => fantasyPoints(g.stats, PPR, player.position));
   const total = points.reduce((n, x) => n + x, 0);
   const best = points.length ? Math.max(...points) : 0;
   const upcoming = games.filter((g) => g.status !== "final").slice(0, 4);
+  const next = upcoming[0];
+  const nextOpponent = next && player.team ? (next.home_team === player.team ? next.away_team : next.home_team) : null;
+  const ins = await playerInsights({ id: player.id, position: player.position }, season, nextOpponent);
   const opp = (g: { home_team: string; away_team: string }) => (g.home_team === player.team ? `${c.vs} ${g.away_team}` : `${c.at} ${g.home_team}`);
   const when = (iso: string) =>
     new Intl.DateTimeFormat("en-US", { timeZone: user.profile.time_zone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(
@@ -60,6 +68,12 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
             </span>
           </div>
           <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-tight drop-shadow">{player.full_name}</h1>
+          {ins.rank ? (
+            <p className="flex flex-wrap items-center gap-2">
+              <Tag tone="accent">{fill(insightsCopy.vibes.rank, { pos: posRankLabel(player.position, ins.rank.posRank) ?? player.position, overall: String(ins.rank.overall) })}</Tag>
+              {ins.heat.heat ? <Tag tone={ins.heat.heat === "hot" ? "hot" : "cold"}>{ins.heat.heat === "hot" ? `🔥 ${insightsCopy.vibes.hot}` : `🧊 ${insightsCopy.vibes.cold}`}</Tag> : null}
+            </p>
+          ) : null}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/75">
             {byeWeek ? <span>{fill(c.bye, { week: String(byeWeek) })}</span> : null}
             {player.age ? <span>Age {player.age}</span> : null}
@@ -85,6 +99,8 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
         <Stat label={c.best} value={points.length ? best.toFixed(1) : "–"} />
         <Stat label={playerCopy.projected} value={projection && week ? fantasyPoints(projection, PPR, player.position).toFixed(1) : "–"} accent />
       </div>
+
+      <Vibes ins={ins} />
 
       {ownership.length > 0 ? (
         <Card className="space-y-3">
@@ -170,6 +186,75 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
     <div className="rounded-2xl border border-line bg-surface/90 p-2.5 text-center sheen">
       <p className={`score text-2xl ${accent ? "text-accent" : ""}`}>{value}</p>
       <p className="mt-1 text-[10px] font-semibold uppercase leading-tight tracking-wide text-muted">{label}</p>
+    </div>
+  );
+}
+
+function Vibes({ ins }: { ins: PlayerInsights }) {
+  const v = insightsCopy.vibes;
+  const x = ins.vibes;
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  return (
+    <Card className="space-y-4">
+      <div className="flex items-end justify-between gap-3">
+        <CardTitle>{v.title}</CardTitle>
+        {ins.matchup ? (
+          <span className="flex items-center gap-2 text-xs text-muted">
+            {v.nextUp} {ins.matchup.opponent}
+            <Tag tone={ins.matchup.grade === "smash" || ins.matchup.grade === "good" ? "good" : ins.matchup.grade === "neutral" ? "muted" : "bad"}>
+              {insightsCopy.grade[ins.matchup.grade]}
+            </Tag>
+          </span>
+        ) : null}
+      </div>
+      {x ? (
+        <>
+          <div className="grid grid-cols-3 gap-px overflow-hidden border border-line bg-line">
+            <VibeStat label={v.last3} value={x.last3.toFixed(1)} tone={ins.heat.heat === "hot" ? "text-hot" : ins.heat.heat === "cold" ? "text-cold" : ""} />
+            <VibeStat label={v.floor} value={x.floor.toFixed(1)} />
+            <VibeStat label={v.ceiling} value={x.ceiling.toFixed(1)} />
+          </div>
+          <div className="space-y-2.5 text-sm">
+            <VibeBar label={v.boom} value={x.boom} text={pct(x.boom)} tone="accent" />
+            <VibeBar label={v.bust} value={x.bust} text={pct(x.bust)} tone="hot" />
+            <VibeBar label={v.consistency} value={x.consistency / 100} text={String(x.consistency)} tone="cold" />
+          </div>
+          <p className="text-[11px] text-faint">{fill(v.boomHint, { boom: String(ins.lines.boom), bust: String(ins.lines.bust) })}</p>
+        </>
+      ) : (
+        <p className="text-sm text-muted">{v.notEnough}</p>
+      )}
+      {ins.buzz ? (
+        <p className="flex flex-wrap gap-2 border-t border-line pt-3">
+          <Tag>
+            {v.rostered} {ins.buzz.rostered}%
+          </Tag>
+          <Tag>
+            {v.started} {ins.buzz.started}%
+          </Tag>
+          {ins.buzz.adds > 0 ? <Tag tone="good">+{ins.buzz.adds} adds</Tag> : null}
+          {ins.buzz.drops > 0 ? <Tag tone="bad">-{ins.buzz.drops} drops</Tag> : null}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+function VibeStat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="bg-surface p-2.5 text-center">
+      <p className={`score text-2xl ${tone ?? ""}`}>{value}</p>
+      <p className="chyron mt-0.5 text-faint">{label}</p>
+    </div>
+  );
+}
+
+function VibeBar({ label, value, text, tone }: { label: string; value: number; text: string; tone: "accent" | "hot" | "cold" }) {
+  return (
+    <div className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-3">
+      <span className="chyron text-muted">{label}</span>
+      <Meter value={value} tone={tone} />
+      <span className="score text-right text-lg">{text}</span>
     </div>
   );
 }

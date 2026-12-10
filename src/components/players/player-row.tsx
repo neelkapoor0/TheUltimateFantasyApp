@@ -15,6 +15,7 @@ export function PlayerRow({
   position,
   team,
   injuryStatus,
+  tags,
   detail,
   value,
   valueLabel,
@@ -28,6 +29,8 @@ export function PlayerRow({
   position: string;
   team: string | null;
   injuryStatus?: string | null;
+  /** Small chips after the name (heat, matchup). */
+  tags?: ReactNode;
   detail?: ReactNode;
   value: string;
   valueLabel: string;
@@ -45,6 +48,7 @@ export function PlayerRow({
           <span className="flex items-center gap-1.5">
             <span className="truncate font-semibold">{name}</span>
             <InjuryBadge status={injuryStatus ?? null} />
+            {tags}
           </span>
           <span className="block truncate text-xs text-muted">{detail}</span>
         </span>

@@ -2,6 +2,7 @@ import type { StatLine } from "@/domain/scoring/engine";
 import type { Position } from "@/domain/settings/schema";
 import type { GameRecord, PlayerRecord } from "@/providers/types";
 import type { SeasonTotal } from "@/domain/stats/season";
+import type { DefenseAllowed, Vibes } from "@/domain/insights/player";
 import type { RankFlavor, RankRow } from "@/domain/rankings";
 
 /** Everything the NFL sync jobs need from storage. */
@@ -45,7 +46,9 @@ export interface NflStore {
   /** One week's in-house projections, by player. */
   listProjections(season: number, week: number): Promise<Map<string, StatLine>>;
   /** Replace a season's fantasy rankings (every flavor given). */
-  replaceRanks(season: number, rows: Array<RankRow & { flavor: RankFlavor }>): Promise<void>;
+  replaceRanks(season: number, rows: Array<RankRow & { flavor: RankFlavor; vibes?: Vibes | null }>): Promise<void>;
+  /** Replace a season's points-allowed-by-position defense ranks (every flavor given). */
+  replaceDefenseRanks(season: number, rows: Array<DefenseAllowed & { flavor: RankFlavor }>): Promise<void>;
   setSyncState(job: string, state: SyncState): Promise<void>;
 }
 
