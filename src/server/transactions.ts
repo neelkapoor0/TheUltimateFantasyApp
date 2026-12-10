@@ -254,6 +254,7 @@ export interface TradeRow {
   parentTradeId: string | null;
   createdAt: string;
   reviewEndsAt: string | null;
+  processedAt: string | null;
   result: string | null;
   items: Array<{ playerId: string; name: string; position: Position; team: string | null; fromTeamId: string }>;
   voteTeamIds: string[];
@@ -262,7 +263,7 @@ export interface TradeRow {
 }
 
 const TRADE_SELECT =
-  "id, status, proposer_team_id, receiver_team_id, note, parent_trade_id, created_at, review_ends_at, result, items:trade_items(player_id, from_team_id, player:nfl_players(full_name, position, team)), votes:trade_votes(team_id)";
+  "id, status, proposer_team_id, receiver_team_id, note, parent_trade_id, created_at, review_ends_at, processed_at, result, items:trade_items(player_id, from_team_id, player:nfl_players(full_name, position, team)), votes:trade_votes(team_id)";
 
 type TradeRaw = {
   id: string;
@@ -273,6 +274,7 @@ type TradeRaw = {
   parent_trade_id: string | null;
   created_at: string;
   review_ends_at: string | null;
+  processed_at: string | null;
   result: string | null;
   items: Array<{ player_id: string; from_team_id: string; player: { full_name: string; position: Position; team: string | null } | null }>;
   votes: Array<{ team_id: string }>;
@@ -288,6 +290,7 @@ function toTrade(r: TradeRaw): TradeRow {
     parentTradeId: r.parent_trade_id,
     createdAt: r.created_at,
     reviewEndsAt: r.review_ends_at,
+    processedAt: r.processed_at,
     result: r.result,
     items: r.items.map((i) => ({
       playerId: i.player_id,

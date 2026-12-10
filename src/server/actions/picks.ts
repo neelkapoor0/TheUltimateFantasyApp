@@ -7,7 +7,7 @@ import { errorState, type FormState } from "./form-state";
 import { dbMessage, requireUser, str, uuid } from "./helpers";
 
 /**
- * Coin picks. The database checks everything (membership, lock time, the
+ * Coin picks and reactions. The database checks everything (membership, lock time, the
  * per-pick cap, one pick per card, the weekly limit); these actions only
  * validate the shape of the input.
  */
@@ -41,4 +41,17 @@ export async function cancelPick(_prev: FormState, formData: FormData): Promise<
   revalidatePath(`/leagues/${leagueId}/picks`);
   refresh();
   return { status: "success", message: "Pick taken back. Coins returned." };
+}
+
+const EMOJI = new Set(["🔥", "💀", "🐐", "😭", "🧢"]);
+
+/** Toggle a fixed-set reaction on a move or a final matchup. Returns whether it's now on. */
+export async function toggleReaction(kind: "move" | "matchup", targetId: string, emoji: string): Promise<{ ok: boolean; on?: boolean; message?: string }> {
+  await requireUser();
+  if ((kind !== "move" && kind !== "matchup") || !/^[0-9a-f-]{36}$/i.test(targetId) || !EMOJI.has(emoji)) return { ok: false, message: copy.common.somethingWrong };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("toggle_reaction", { p_kind: kind, p_target: targetId, p_emoji: emoji });
+  if (error) return { ok: false, message: dbMessage(error) };
+  refresh();
+  return { ok: true, on: data as boolean };
 }

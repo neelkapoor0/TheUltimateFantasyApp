@@ -7,6 +7,7 @@ import { requireOnboardedUser } from "@/server/auth";
 import { getLeague } from "@/server/leagues";
 import { leagueCurrentWeek } from "@/server/matchups";
 import { listTrades, movesOpen, type TradeRow } from "@/server/transactions";
+import { tradeReceipts } from "@/server/insights";
 import { BroadcastTitle } from "@/components/broadcast/broadcast-title";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { TradeCard } from "@/components/transactions/trade-card";
@@ -35,6 +36,7 @@ async function Trades({
   const user = await requireOnboardedUser();
   const league = await getLeague(leagueId, user);
   const [trades, week] = await Promise.all([listTrades(league.seasonId), leagueCurrentWeek(league.seasonId)]);
+  const receipts = await tradeReceipts(league, trades.slice(0, 30));
   const me = league.myTeamId;
   const open = movesOpen(league);
   const deadline = league.settings.trades.deadlineWeek;
@@ -78,7 +80,7 @@ async function Trades({
             <section key={g.title} className="space-y-3">
               <h2 className="chyron text-muted">{g.title}</h2>
               {g.rows.map((t) => (
-                <TradeCard key={t.id} trade={t} league={league} timeZone={user.profile.time_zone} highlight={t.id === sent} />
+                <TradeCard key={t.id} trade={t} league={league} timeZone={user.profile.time_zone} highlight={t.id === sent} receipt={receipts.get(t.id)} />
               ))}
             </section>
           ))

@@ -17,7 +17,7 @@ import { LeagueCard } from "@/components/leagues/league-card";
 import { ScoreBug } from "@/components/broadcast/score-bug";
 import { Ticker, type TickerItem } from "@/components/broadcast/ticker";
 import { ForYou } from "@/components/insights/for-you";
-import { forYouFeed, type FeedCard } from "@/server/insights";
+import { checkupCard, forYouFeed, type FeedCard } from "@/server/insights";
 import { picksFeedCard } from "@/server/picks";
 import type { Branding } from "@/lib/branding";
 
@@ -45,7 +45,7 @@ async function gameDay(user: CurrentUser, leagues: LeagueSummary[], branding: Br
       ]);
       const records = recordMap(standings.rows);
       const bugs = view.matchups.map((m) => bugFor(league, view, m, records));
-      return { league: summary, week: view.week, mine: bugs.find((b) => b.mine) ?? null, ticker: tickerItems(bugs, live.length > 1 ? summary.name : undefined), feed: picks ? [picks, ...feed] : feed };
+      return { league: summary, week: view.week, mine: bugs.find((b) => b.mine) ?? null, ticker: tickerItems(bugs, live.length > 1 ? summary.name : undefined), feed: [checkupCard(league, view), picks, ...feed].filter((x): x is FeedCard => x !== null) };
     }),
   );
 }

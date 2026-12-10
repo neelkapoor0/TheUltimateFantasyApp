@@ -433,3 +433,30 @@ export function positionBattle(home: SweatPlayer[], away: SweatPlayer[], final: 
     Math.round(list.filter((p) => starter(p) && GROUP_OF[p.slot] === g).reduce((n, p) => n + (final ? p.points : p.projected), 0) * 10) / 10;
   return GROUP_ORDER.map((group) => ({ group, home: sum(home, group), away: sum(away, group) })).filter((r) => r.home > 0 || r.away > 0 || [...home, ...away].some((p) => starter(p) && GROUP_OF[p.slot] === r.group));
 }
+
+// ---------------------------------------------------------------------------
+// Rivalry
+// ---------------------------------------------------------------------------
+
+export interface Rivalry {
+  wins: number;
+  losses: number;
+  ties: number;
+  /** Most recent meeting first. */
+  meetings: Array<{ week: number; mine: number; theirs: number }>;
+}
+
+/** My record against one opponent from final matchups (any kind), excluding a given week. */
+export function rivalry(results: Array<MatchupResult & { kind?: string }>, me: string, them: string, excludeWeek?: number): Rivalry {
+  const meetings = results
+    .filter((r) => r.final && r.week !== excludeWeek && ((r.home === me && r.away === them) || (r.home === them && r.away === me)))
+    .map((r) => (r.home === me ? { week: r.week, mine: r.homePoints, theirs: r.awayPoints } : { week: r.week, mine: r.awayPoints, theirs: r.homePoints }))
+    .sort((a, b) => b.week - a.week);
+  const cents = (m: { mine: number; theirs: number }) => Math.round((m.mine - m.theirs) * 100);
+  return {
+    wins: meetings.filter((m) => cents(m) > 0).length,
+    losses: meetings.filter((m) => cents(m) < 0).length,
+    ties: meetings.filter((m) => cents(m) === 0).length,
+    meetings,
+  };
+}

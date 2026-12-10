@@ -13,6 +13,7 @@ import { TeamLogo } from "@/components/leagues/team-logo";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
+import { ShareButton } from "@/components/social/share-button";
 
 export const metadata: Metadata = { title: "Stats" };
 
@@ -50,7 +51,11 @@ async function Stats({ params }: { params: Promise<{ leagueId: string }> }) {
 
   return (
     <div className="space-y-5">
-      <BroadcastTitle kicker={`${league.name} · ${ins.finalWeeks} wks`} title={c.title} />
+      <BroadcastTitle
+        kicker={`${league.name} · ${ins.finalWeeks} wks`}
+        title={c.title}
+        right={<ShareButton href={`/api/share/${league.id}/aura`} filename="aura-rankings.png" label="Share Aura" />}
+      />
 
       {ins.awards ? <Awards league={league} awards={ins.awards} /> : null}
 

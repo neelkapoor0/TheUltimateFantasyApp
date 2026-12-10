@@ -12,8 +12,11 @@ import { getStandings, getWeekView, matchupScore, pickWeek, type WeekView } from
 import { bugFor, recordMap, shortName } from "@/server/broadcast";
 import { lineupNote } from "@/features/commentary";
 import { insightsCopy } from "@/copy/insights";
-import { positionBattle, sweat } from "@/domain/insights";
+import { positionBattle, rivalry, sweat } from "@/domain/insights";
 import { Meter } from "@/components/insights/stat-section";
+import { Reactions } from "@/components/social/reactions";
+import { ShareButton } from "@/components/social/share-button";
+import { reactionsFor } from "@/server/reactions";
 import { ScoreBug } from "@/components/broadcast/score-bug";
 import { Confetti } from "@/components/broadcast/confetti";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
@@ -110,6 +113,20 @@ async function Matchup({
       />
       {waiting ? <p className="text-center text-xs text-muted">{seasonCopy.matchup.waitingHint}</p> : null}
       {bug.iWon ? <Confetti /> : null}
+      {m.isFinal ? (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <MatchupReactions matchupId={m.id} userId={user.id} />
+          {away ? <ShareButton href={`/api/share/${league.id}/matchup/${m.id}`} filename={`week-${view.week}.png`} /> : null}
+        </div>
+      ) : null}
+      {away && league.myTeamId && (home.id === league.myTeamId || away.id === league.myTeamId) ? (
+        <RivalryLine
+          me={league.myTeamId}
+          them={home.id === league.myTeamId ? away.id : home.id}
+          themName={home.id === league.myTeamId ? away.name : home.name}
+          view={view}
+        />
+      ) : null}
 
       {away ? (
         <>
@@ -248,4 +265,39 @@ function Sweat({
       ) : null}
     </section>
   );
+}
+
+function RivalryLine({ me, them, themName, view }: { me: string; them: string; themName: string; view: WeekView }) {
+  const c = insightsCopy.rivalry;
+  const r = rivalry(
+    view.allMatchups.map((m) => ({ week: m.week, home: m.homeTeamId, away: m.awayTeamId, homePoints: m.homePoints, awayPoints: m.awayPoints, final: m.isFinal })),
+    me,
+    them,
+    view.week,
+  );
+  const last = r.meetings[0];
+  const record = `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`;
+  return (
+    <section className="flex items-center gap-3 border border-line bg-surface px-4 py-3" aria-label={c.title}>
+      <span className="chyron shrink-0 text-hot">{c.title}</span>
+      <span className="min-w-0 text-sm">
+        <span className="block font-semibold">{last ? fill(c.record, { record, team: themName }) : fill(c.first, { team: themName })}</span>
+        {last ? (
+          <span className="block text-xs text-muted">
+            {fill(c.last, {
+              result: last.mine > last.theirs ? c.w : last.mine < last.theirs ? c.l : c.t,
+              mine: last.mine.toFixed(1),
+              theirs: last.theirs.toFixed(1),
+              week: String(last.week),
+            })}
+          </span>
+        ) : null}
+      </span>
+    </section>
+  );
+}
+
+async function MatchupReactions({ matchupId, userId }: { matchupId: string; userId: string }) {
+  const r = (await reactionsFor("matchup", [matchupId], userId)).get(matchupId);
+  return <Reactions kind="matchup" targetId={matchupId} counts={r?.counts ?? {}} mine={r?.mine ?? []} />;
 }

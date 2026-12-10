@@ -6,6 +6,7 @@ import { txCopy } from "@/copy/transactions";
 import { requireOnboardedUser } from "@/server/auth";
 import { getLeague } from "@/server/leagues";
 import { getTrade } from "@/server/transactions";
+import { tradeReceipts } from "@/server/insights";
 import { BroadcastTitle } from "@/components/broadcast/broadcast-title";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { TradeCard } from "@/components/transactions/trade-card";
@@ -43,7 +44,7 @@ async function Trade({
           {flash}
         </p>
       ) : null}
-      <TradeCard trade={trade} league={league} timeZone={user.profile.time_zone} />
+      <TradeCard trade={trade} league={league} timeZone={user.profile.time_zone} receipt={(await tradeReceipts(league, [trade])).get(trade.id)} />
       <Link href={`/leagues/${league.id}/trades`} className="block text-center text-sm font-semibold text-accent">
         ← {txCopy.trades.title}
       </Link>

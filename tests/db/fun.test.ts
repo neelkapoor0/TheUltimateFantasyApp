@@ -202,3 +202,34 @@ describe("settling", () => {
     );
   });
 });
+
+describe("reactions", () => {
+  async function finalMatchup(): Promise<string> {
+    const { rows: teams } = await t.db.query<{ id: string }>("select id from public.teams where season_id = $1 order by id limit 2", [seasonId]);
+    const { rows } = await t.db.query<{ id: string }>(
+      "insert into public.matchups (season_id, week, home_team_id, away_team_id, home_points, away_points, is_final) values ($1, 1, $2, $3, 100, 90, true) returning id",
+      [seasonId, teams[0].id, teams[1].id],
+    );
+    return rows[0].id;
+  }
+  const toggle = async (user: string, kind: string, target: string, emoji: string) =>
+    (await q<{ v: boolean }>(user, "select public.toggle_reaction($1, $2, $3) as v", [kind, target, emoji]))[0].v;
+
+  it("toggles a fixed emoji on a final matchup, members only", async () => {
+    const m = await finalMatchup();
+    expect(await toggle(alex, "matchup", m, "🔥")).toBe(true);
+    expect(await toggle(commish, "matchup", m, "🔥")).toBe(true);
+    expect(await toggle(alex, "matchup", m, "🔥")).toBe(false);
+    expect(await q(commish, "select emoji from public.reactions")).toEqual([{ emoji: "🔥" }]);
+    await expectDbError(toggle(alex, "matchup", m, "lol"), /one of the reactions/);
+    await expectDbError(toggle(outsider, "matchup", m, "💀"), /not found/i);
+    expect(await q(outsider, "select * from public.reactions")).toEqual([]);
+    await expectDbError(q(alex, "insert into public.reactions (season_id, target_kind, target_id, user_id, emoji) values ($1, 'matchup', $2, $3, '🐐')", [seasonId, m, alex]), /permission denied/);
+  });
+
+  it("respects a mute", async () => {
+    const m = await finalMatchup();
+    await t.db.query("update public.league_members set muted_until = now() + interval '1 day' where user_id = $1", [alex]);
+    await expectDbError(toggle(alex, "matchup", m, "🐐"), /muted/);
+  });
+});

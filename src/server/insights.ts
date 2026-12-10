@@ -28,6 +28,11 @@ import { computeStandings, type MatchupResult, type StandingRow } from "@/domain
 import { createClient } from "@/lib/supabase/server";
 import { supabaseWeekReader } from "@/server/jobs/supabase-store";
 import type { LeagueDetail } from "@/server/leagues";
+import type { TradeRow } from "@/server/transactions";
+import { gradeTrade, type TradeGrade } from "@/domain/insights/trade";
+import { fantasyPoints, type StatLine } from "@/domain/scoring/engine";
+import type { WeekView } from "@/server/matchups";
+import { lineupCheckup, needsAttention } from "@/domain/lineup/checkup";
 
 export interface LeagueInsights {
   /** Final regular-season weeks so far. */
@@ -323,6 +328,88 @@ async function heatCards(league: LeagueDetail, teamId: string): Promise<FeedCard
       sub: fill(kind === "hot" ? f.hotSub : f.coldSub, { last3: x.v.last3.toFixed(1), pct: `${Math.round(Math.abs(x.h.delta) * 100)}%` }),
       tone: kind,
       href: `/players/${x.id}`,
+    });
+  }
+  return out;
+}
+
+/** "Your lineup needs you": a starter on bye or out, an empty slot, or points left on the table. */
+export function checkupCard(league: LeagueDetail, view: WeekView): FeedCard | null {
+  const mine = league.myTeamId ? view.scores.teams.get(league.myTeamId) : undefined;
+  if (!mine || view.week < view.currentWeek || league.phase === "complete") return null;
+  const players = mine.players.flatMap((p) => {
+    const info = view.players.get(p.playerId);
+    return info ? [{ ...p, name: info.name, position: info.position, injuryStatus: info.injuryStatus, locked: view.locked.has(p.playerId) }] : [];
+  });
+  const c = lineupCheckup(players, league.settings.roster.slots);
+  if (!needsAttention(c)) return null;
+  const f = insightsCopy.checkup;
+  const out = c.problems.filter((p) => p.reason !== "doubtful").length;
+  return {
+    key: `${league.id}-checkup`,
+    kicker: league.name,
+    big: out ? String(out) : c.gain >= 3 ? `+${c.gain.toFixed(1)}` : "!",
+    title: out ? (out === 1 ? f.cookedOne : fill(f.cooked, { n: String(out) })) : f.feedTitle,
+    sub: fill(f.feedSub, { league: league.name, week: String(view.week) }),
+    tone: "hot",
+    href: `/leagues/${league.id}/lineup`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Trade grades and receipts
+// ---------------------------------------------------------------------------
+
+export interface TradeReceipt {
+  /** Grade per team id, from rest-of-season value today. */
+  grades: Record<string, TradeGrade>;
+  /** Points each team's incoming players have scored since the trade (league scoring). */
+  since: Record<string, number>;
+  /** First full week after the trade (null if none played yet). */
+  fromWeek: number | null;
+}
+
+/** Grades and "since the trade" points for completed trades. */
+export async function tradeReceipts(league: LeagueDetail, trades: TradeRow[]): Promise<Map<string, TradeReceipt>> {
+  const done = trades.filter((t) => t.status === "completed");
+  const out = new Map<string, TradeReceipt>();
+  if (done.length === 0) return out;
+  const supabase = await createClient();
+  const ids = [...new Set(done.flatMap((t) => t.items.map((i) => i.playerId)))];
+  const flavor = flavorForReception(league.settings.scoring.points.rec);
+  const [{ data: ranks }, { data: games }, { data: stats }] = await Promise.all([
+    supabase.from("player_ranks").select("player_id, value").eq("season", league.season).eq("flavor", flavor).in("player_id", ids),
+    supabase.from("nfl_games").select("week, kickoff").eq("season", league.season),
+    supabase.from("player_game_stats").select("player_id, week, stats").eq("season", league.season).in("player_id", ids),
+  ]);
+  const value = new Map((ranks ?? []).map((r) => [r.player_id as string, Number(r.value)]));
+  const position = new Map(done.flatMap((t) => t.items.map((i) => [i.playerId, i.position] as const)));
+  // Week starts: the earliest kickoff of each week.
+  const weekStart = new Map<number, number>();
+  for (const g of games ?? []) weekStart.set(g.week, Math.min(weekStart.get(g.week) ?? Infinity, Date.parse(g.kickoff)));
+  const firstWeekAfter = (iso: string) => {
+    const at = Date.parse(iso);
+    const later = [...weekStart].filter(([, start]) => start > at).map(([w]) => w);
+    return later.length ? Math.min(...later) : null;
+  };
+  for (const t of done) {
+    const fromWeek = t.processedAt ? firstWeekAfter(t.processedAt) : null;
+    const gets = (from: string) => t.items.filter((i) => i.fromTeamId === from).map((i) => i.playerId);
+    const a = gets(t.receiverTeamId);
+    const b = gets(t.proposerTeamId);
+    const g = gradeTrade(a.map((id) => value.get(id) ?? 0), b.map((id) => value.get(id) ?? 0));
+    const pointsSince = (players: string[]) =>
+      fromWeek === null
+        ? 0
+        : Math.round(
+            (stats ?? [])
+              .filter((s) => players.includes(s.player_id as string) && (s.week as number) >= fromWeek)
+              .reduce((n, s) => n + fantasyPoints(s.stats as StatLine, league.settings.scoring, position.get(s.player_id as string) ?? "WR"), 0) * 10,
+          ) / 10;
+    out.set(t.id, {
+      grades: { [t.proposerTeamId]: g.a, [t.receiverTeamId]: g.b },
+      since: { [t.proposerTeamId]: pointsSince(a), [t.receiverTeamId]: pointsSince(b) },
+      fromWeek,
     });
   }
   return out;

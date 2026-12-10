@@ -13,6 +13,8 @@ import { createInvite } from "@/server/actions/leagues";
 import { getStandings, getWeekView, leagueCurrentWeek } from "@/server/matchups";
 import { bugFor, moveSentence, moveTickerItems, recordMap, tickerItems } from "@/server/broadcast";
 import { recentMoves } from "@/server/transactions";
+import { reactionsFor } from "@/server/reactions";
+import { Reactions } from "@/components/social/reactions";
 import { txCopy } from "@/copy/transactions";
 import { ScoreBug } from "@/components/broadcast/score-bug";
 import { Ticker } from "@/components/broadcast/ticker";
@@ -48,6 +50,7 @@ async function LeagueHome({ params }: { params: Promise<{ leagueId: string }> })
   const [view, standings, moves] = inSeason
     ? await Promise.all([getWeekView(league), getStandings(league), recentMoves(league.seasonId, 8)])
     : [null, null, []];
+  const reactions = await reactionsFor("move", moves.map((m) => m.id), user.id);
   const teamName = (id: string) => league.teams.find((t) => t.id === id)?.name ?? "";
   const tz = user.profile.time_zone;
   const records = standings ? recordMap(standings.rows) : undefined;
@@ -158,12 +161,17 @@ async function LeagueHome({ params }: { params: Promise<{ leagueId: string }> })
           ) : (
             <ul className="space-y-2">
               {moves.map((m) => (
-                <li key={m.id} className="flex gap-2 text-sm">
-                  <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 -skew-x-12 bg-gold" />
-                  <span className="min-w-0 flex-1">{moveSentence(m, teamName)}</span>
-                  <time dateTime={m.createdAt} className="shrink-0 text-xs text-faint">
-                    {new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" }).format(new Date(m.createdAt))}
-                  </time>
+                <li key={m.id} className="space-y-1.5 text-sm">
+                  <div className="flex gap-2">
+                    <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 -skew-x-12 bg-gold" />
+                    <span className="min-w-0 flex-1">{moveSentence(m, teamName)}</span>
+                    <time dateTime={m.createdAt} className="shrink-0 text-xs text-faint">
+                      {new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" }).format(new Date(m.createdAt))}
+                    </time>
+                  </div>
+                  <div className="pl-4">
+                    <Reactions kind="move" targetId={m.id} counts={reactions.get(m.id)?.counts ?? {}} mine={reactions.get(m.id)?.mine ?? []} compact />
+                  </div>
                 </li>
               ))}
             </ul>

@@ -9,6 +9,7 @@ import {
   luckRows,
   mulberry32,
   positionBattle,
+  rivalry,
   sweat,
   playoffChances,
   remainingSchedule,
@@ -212,5 +213,14 @@ describe("matchup sweat", () => {
     expect(rows.find((r) => r.group === "FLEX")).toEqual({ group: "FLEX", home: 12, away: 10 });
     expect(rows.some((r) => r.group === "K")).toBe(false);
     expect(positionBattle(home, away, true).find((r) => r.group === "FLEX")).toEqual({ group: "FLEX", home: 5, away: 0 });
+  });
+});
+
+describe("rivalry", () => {
+  it("counts meetings from my side, newest first, skipping this week", () => {
+    const r = rivalry([m(1, "A", "B", 100, 90), m(5, "B", "A", 120, 80), m(9, "A", "B", 70, 70), m(12, "A", "B", 0, 0, false), m(13, "A", "B", 99, 98)], "A", "B", 13);
+    expect([r.wins, r.losses, r.ties]).toEqual([1, 1, 1]);
+    expect(r.meetings[0]).toEqual({ week: 9, mine: 70, theirs: 70 });
+    expect(r.meetings.at(-1)).toEqual({ week: 1, mine: 100, theirs: 90 });
   });
 });

@@ -58,6 +58,8 @@ export const txCopy = {
   },
 
   trades: {
+    since: "Since wk {week}:",
+    gradeHint: "Grades use each player's rest-of-season value today, so old trades get re-graded as the season plays out.",
     kicker: "The trade desk",
     title: "Trades",
     new: "New trade",

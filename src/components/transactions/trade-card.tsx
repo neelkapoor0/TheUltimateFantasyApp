@@ -8,6 +8,7 @@ import { cancelTrade, respondTrade, reviewTrade, voteTrade } from "@/server/acti
 import { ActionButton } from "@/components/leagues/action-form";
 import { TeamLogo } from "@/components/leagues/team-logo";
 import { PositionBadge } from "@/components/players/player-badges";
+import type { TradeReceipt } from "@/server/insights";
 
 const STATUS_TONE: Record<TradeRow["status"], string> = {
   proposed: "bg-info/15 text-info",
@@ -26,11 +27,14 @@ export function TradeCard({
   league,
   timeZone,
   highlight = false,
+  receipt,
 }: {
   trade: TradeRow;
   league: LeagueDetail;
   timeZone: string;
   highlight?: boolean;
+  /** Grades and points since, for completed trades. */
+  receipt?: TradeReceipt;
 }) {
   const team = (id: string) => league.teams.find((t) => t.id === id);
   const proposer = team(trade.proposerTeamId);
@@ -78,7 +82,10 @@ export function TradeCard({
       <div className="grid grid-cols-2 gap-3">
         {sides.map(({ team: t, gets }) => (
           <div key={t?.id ?? "x"} className="min-w-0 rounded-2xl bg-surface-2/70 p-3">
-            <p className="chyron mb-2 line-clamp-2 break-words text-muted">{fill(txCopy.trades.gives, { team: t?.name ?? "" })}</p>
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <p className="chyron line-clamp-2 break-words text-muted">{fill(txCopy.trades.gives, { team: t?.name ?? "" })}</p>
+              {receipt && t ? <GradeBox grade={receipt.grades[t.id]} /> : null}
+            </div>
             {gets.length === 0 ? (
               <p className="text-sm text-faint">{txCopy.trades.nothing}</p>
             ) : (
@@ -93,9 +100,16 @@ export function TradeCard({
                 ))}
               </ul>
             )}
+            {receipt && t && receipt.fromWeek !== null ? (
+              <p className="mt-2 border-t border-line pt-2 text-[11px] text-muted">
+                {fill(txCopy.trades.since, { week: String(receipt.fromWeek) })}{" "}
+                <span className="score text-base text-text">{(receipt.since[t.id] ?? 0).toFixed(1)}</span>
+              </p>
+            ) : null}
           </div>
         ))}
       </div>
+      {receipt ? <p className="text-[11px] text-faint">{txCopy.trades.gradeHint}</p> : null}
 
       {trade.note ? <p className="rounded-xl border-l-2 border-accent/60 bg-surface-2/50 px-3 py-2 text-sm italic text-muted">“{trade.note}”</p> : null}
 
@@ -141,4 +155,10 @@ export function TradeCard({
       </div>
     </article>
   );
+}
+
+function GradeBox({ grade }: { grade: string | undefined }) {
+  if (!grade) return null;
+  const tone = grade.startsWith("A") ? "border-accent text-accent" : grade.startsWith("B") ? "border-success/70 text-success" : grade === "C" ? "border-gold/70 text-gold" : "border-danger/70 text-danger";
+  return <span className={cn("score shrink-0 border px-1.5 text-lg leading-tight", tone)}>{grade}</span>;
 }

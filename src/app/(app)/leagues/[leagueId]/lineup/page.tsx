@@ -13,6 +13,10 @@ import { gameDetail } from "@/components/season/format";
 import { LineupEditor, type EditorPlayer } from "@/components/season/lineup-editor";
 import { WeekNav } from "@/components/season/week-nav";
 import { Card } from "@/components/ui/card";
+import { Tag } from "@/components/ui/tag";
+import { insightsCopy } from "@/copy/insights";
+import { lineupCheckup, needsAttention, type Checkup } from "@/domain/lineup/checkup";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Lineup" };
 
@@ -75,6 +79,16 @@ async function Lineup({
   const editable = canManage && active && !past && !futureBlocked && players.length > 0;
   const reason = past ? seasonCopy.lineup.pastWeek : futureBlocked ? seasonCopy.lineup.futureOff : null;
 
+  const checkup = editable
+    ? lineupCheckup(
+        (score?.players ?? []).flatMap((p) => {
+          const info = view.players.get(p.playerId);
+          return info ? [{ ...p, name: info.name, position: info.position, injuryStatus: info.injuryStatus, locked: view.locked.has(p.playerId) }] : [];
+        }),
+        league.settings.roster.slots,
+      )
+    : null;
+
   const weeks = view.weeks.length > 0 ? view.weeks : Array.from({ length: NFL_WEEKS }, (_, i) => i + 1);
   const base = `/leagues/${league.id}/lineup`;
   const href = (w: number) => `${base}?week=${w}${requested && league.isAdmin ? `&team=${team.id}` : ""}`;
@@ -114,6 +128,8 @@ async function Lineup({
 
       <WeekNav week={week} weeks={weeks} href={href} />
 
+      {checkup && (checkup.problems.length > 0 || checkup.emptySlots > 0 || checkup.gain >= 1) ? <CheckupBanner checkup={checkup} /> : null}
+
       {players.length === 0 ? (
         <Card>
           <p className="text-muted">{seasonCopy.lineup.noPlayers}</p>
@@ -136,5 +152,36 @@ async function Lineup({
         </p>
       ) : null}
     </div>
+  );
+}
+
+function CheckupBanner({ checkup }: { checkup: Checkup }) {
+  const c = insightsCopy.checkup;
+  const out = checkup.problems.filter((p) => p.reason !== "doubtful").length;
+  const loud = needsAttention(checkup);
+  return (
+    <section className={cn("space-y-2 border-l-4 bg-surface px-4 py-3", loud ? "border-hot" : "border-gold")} aria-label={c.title}>
+      <p className="chyron text-faint">{c.title}</p>
+      <h2 className="font-display text-2xl font-extrabold uppercase leading-none">
+        {out > 0 ? (out === 1 ? c.cookedOne : fill(c.cooked, { n: String(out) })) : checkup.emptySlots > 0 ? fill(c.empty, { n: String(checkup.emptySlots) }) : fill(c.gain, { points: checkup.gain.toFixed(1) })}
+      </h2>
+      {checkup.problems.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5">
+          {checkup.problems.map((p) => (
+            <li key={p.playerId}>
+              <Tag tone={p.reason === "doubtful" ? "gold" : "bad"}>
+                {p.name} · {c.reason[p.reason]}
+              </Tag>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {checkup.gain >= 1 ? (
+        <p className="text-sm text-muted">
+          {out > 0 || checkup.emptySlots > 0 ? `${fill(c.gain, { points: checkup.gain.toFixed(1) })}. ` : ""}
+          {c.hint}
+        </p>
+      ) : null}
+    </section>
   );
 }
