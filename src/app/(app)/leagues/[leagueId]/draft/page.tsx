@@ -6,6 +6,7 @@ import { draftCopy } from "@/copy/draft";
 import { startWeekRange } from "@/domain/schedule";
 import { cn } from "@/lib/cn";
 import { requireOnboardedUser } from "@/server/auth";
+import { ShareButton } from "@/components/social/share-button";
 import { byeWeeks, draftablePlayers, getDraft, myQueue, type DraftInfo, type DraftPick } from "@/server/draft";
 import { draftGrades, type Grade } from "@/domain/draft";
 import { Tag } from "@/components/ui/tag";
@@ -231,7 +232,10 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
       ) : null}
       {grades.length ? (
         <section className="space-y-2">
-          <h2 className="headline text-3xl">{draftCopy.recap.grades}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="headline text-3xl">{draftCopy.recap.grades}</h2>
+            {draft?.clock.status === "complete" ? <ShareButton href={`/api/share/${league.id}/draft`} filename="draft-grades.png" label="Share" /> : null}
+          </div>
           <p className="text-xs text-faint">{draftCopy.recap.gradesHint}</p>
           <ol className="divide-y divide-line border border-line">
             {grades.map((g) => {

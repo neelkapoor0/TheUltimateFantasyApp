@@ -168,6 +168,8 @@ test.describe("live draft", () => {
     await expect(page.getByRole("heading", { name: "Draft recap" })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/That's a wrap/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Draft grades" })).toBeVisible();
+    const grades = await page.request.get(`/api/share/${fx.draftLeague.leagueId}/draft`);
+    expect(grades.headers()["content-type"]).toContain("image/png");
     await page.screenshot({ path: ".diag/shots/draft-recap.png", fullPage: true });
     await expect(page.getByRole("link", { name: "Go to league home" })).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
