@@ -18,6 +18,8 @@ import { ScoreBug } from "@/components/broadcast/score-bug";
 import { Ticker, type TickerItem } from "@/components/broadcast/ticker";
 import { ForYou } from "@/components/insights/for-you";
 import { forYouFeed, type FeedCard } from "@/server/insights";
+import { picksFeedCard } from "@/server/picks";
+import type { Branding } from "@/lib/branding";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -30,15 +32,20 @@ interface GameDayLeague {
 }
 
 /** This week's matchups in every league where the season is underway. */
-async function gameDay(user: CurrentUser, leagues: LeagueSummary[]): Promise<GameDayLeague[]> {
+async function gameDay(user: CurrentUser, leagues: LeagueSummary[], branding: Branding): Promise<GameDayLeague[]> {
   const live = leagues.filter((l) => (l.phase === "regular" || l.phase === "playoffs") && l.myTeam);
   return Promise.all(
     live.map(async (summary) => {
       const league = await getLeague(summary.id, user);
-      const [view, standings, feed] = await Promise.all([getWeekView(league), getStandings(league), forYouFeed(league)]);
+      const [view, standings, feed, picks] = await Promise.all([
+        getWeekView(league),
+        getStandings(league),
+        forYouFeed(league),
+        picksFeedCard(league, branding.currencyName, branding.coinPicksEnabled),
+      ]);
       const records = recordMap(standings.rows);
       const bugs = view.matchups.map((m) => bugFor(league, view, m, records));
-      return { league: summary, week: view.week, mine: bugs.find((b) => b.mine) ?? null, ticker: tickerItems(bugs, live.length > 1 ? summary.name : undefined), feed };
+      return { league: summary, week: view.week, mine: bugs.find((b) => b.mine) ?? null, ticker: tickerItems(bugs, live.length > 1 ? summary.name : undefined), feed: picks ? [picks, ...feed] : feed };
     }),
   );
 }
@@ -50,7 +57,7 @@ export default async function HomePage() {
       <Authed>
         {async (user) => {
           const leagues = (await listMyLeagues(user.id)).filter((l) => l.status === "active");
-          const games = await gameDay(user, leagues);
+          const games = await gameDay(user, leagues, branding);
           const drafting = leagues.filter((l) => l.phase === "predraft" || l.phase === "drafting");
           return (
             <div className="space-y-6">

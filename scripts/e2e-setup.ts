@@ -96,7 +96,38 @@ async function setup(db: SupabaseClient) {
   const failed = results.filter((r) => !r.ok);
   if (failed.length) throw new Error(`score: ${failed.map((r) => r.message).join("; ")}`);
 
+  // A coin-pick card that locks next week, so the picks flow never depends on
+  // the day the tests run. (The league's own cards for this week are skipped.)
+  const { data: week } = await db.rpc("league_current_week", { p_season: league.seasonId });
+  const { error: cardError } = await db.rpc("save_pick_cards", {
+    p_season: league.seasonId,
+    p_week: week,
+    p_cards: [
+      {
+        kind: "matchup",
+        ref: "e2e-card",
+        title: "E2E pick card",
+        subtitle: "Home or away?",
+        locks_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+        options: [
+          { key: "home", label: "Home side", chance: 0.6, multiplier: 1.5 },
+          { key: "away", label: "Away side", chance: 0.4, multiplier: 2.3 },
+        ],
+      },
+    ],
+  });
+  if (cardError) throw new Error(`pick card: ${cardError.message}`);
+
   return { season, users: { alex, blake, casey }, league, draftLeague };
+}
+
+/** Lock a card now and settle it (the e2e picks flow). */
+async function settleCard(db: SupabaseClient, seasonId: string, ref: string, result: string) {
+  const { data: card } = await db.from("pick_cards").select("id").eq("season_id", seasonId).eq("ref", ref).single();
+  if (!card) throw new Error("card not found");
+  await db.from("pick_cards").update({ locks_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", card.id);
+  const { error } = await db.rpc("settle_pick_card", { p_card: card.id, p_result: result });
+  if (error) throw new Error(`settle: ${error.message}`);
 }
 
 async function main() {
@@ -107,10 +138,13 @@ async function main() {
     const out = process.argv[3];
     if (out) writeFileSync(out, JSON.stringify(fixture, null, 2));
     else console.log(JSON.stringify(fixture));
+  } else if (mode === "settle") {
+    await settleCard(db, process.argv[3], process.argv[4], process.argv[5]);
+    console.log("settled");
   } else if (mode === "cleanup") {
     console.log(`Removed ${await cleanup(db)} e2e users.`);
   } else {
-    console.log("Usage: e2e-setup.ts <setup [out.json] | cleanup>");
+    console.log("Usage: e2e-setup.ts <setup [out.json] | settle <seasonId> <ref> <result> | cleanup>");
     process.exit(1);
   }
 }

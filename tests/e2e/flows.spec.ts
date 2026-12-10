@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectHealthy, fixture, stateFile, watchErrors } from "./support";
+import { expectHealthy, fixture, runScript, stateFile, watchErrors } from "./support";
 
 /**
  * Real flows through the UI: free agency and waivers, a trade with a counter
@@ -170,6 +170,46 @@ test.describe("live draft", () => {
     await expect(page.getByRole("heading", { name: "Draft grades" })).toBeVisible();
     await page.screenshot({ path: ".diag/shots/draft-recap.png", fullPage: true });
     await expect(page.getByRole("link", { name: "Go to league home" })).toBeVisible();
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+});
+
+test.describe("coin picks", () => {
+  test.use({ storageState: stateFile("alex") });
+
+  test("make a pick, take it back, pick again, get paid when it settles", async ({ page }) => {
+    const fx = fixture();
+    const P = `/leagues/${fx.league.leagueId}/picks`;
+    const errors = watchErrors(page);
+
+    await page.goto(P);
+    await expectHealthy(page);
+    await expect(page.getByRole("heading", { name: "Picks" })).toBeVisible();
+    const wallet = page.getByText(/^Your Coins$/).locator("xpath=following-sibling::p[1]");
+    await expect(wallet).toHaveText("1000");
+    const card = page.locator("article", { hasText: "E2E pick card" });
+    await expect(card).toBeVisible();
+
+    await card.getByRole("button", { name: /Home side/ }).click();
+    await card.getByRole("button", { name: "25", exact: true }).click();
+    await card.getByRole("button", { name: /Lock it in · Win 38/ }).click();
+    await expect(card.getByText("Your pick")).toBeVisible();
+    await expect(wallet).toHaveText("975");
+
+    await card.getByRole("button", { name: "Take it back" }).click();
+    await expect(wallet).toHaveText("1000");
+
+    await card.getByRole("button", { name: /Away side/ }).click();
+    await card.getByRole("button", { name: "50", exact: true }).click();
+    await card.getByRole("button", { name: /Lock it in · Win 115/ }).click();
+    await expect(wallet).toHaveText("950");
+    await page.screenshot({ path: ".diag/shots/picks.png", fullPage: true });
+
+    runScript("scripts/e2e-setup.ts", ["settle", fx.league.seasonId, "e2e-card", "away"]);
+    await page.reload();
+    await expect(card.getByText("WON +115")).toBeVisible();
+    await expect(wallet).toHaveText("1065");
+    await expect(page.getByRole("heading", { name: "Coin standings" })).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });
 });
