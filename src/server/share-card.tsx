@@ -2,6 +2,7 @@ import "server-only";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import { getBranding } from "@/server/branding";
+import { SHARE_EMOJI } from "@/server/share-emoji";
 
 /**
  * Shareable images for group chats and stories (1080×1350, portrait). Built
@@ -50,10 +51,22 @@ export async function shareCard({ kicker, title, children }: { kicker: string; t
   );
 }
 
+/**
+ * An emoji at a given size. The preset ones are bundled SVGs; anything else
+ * falls back to text, which next/og fetches from its emoji CDN.
+ */
+export function Emoji({ emoji, size }: { emoji: string; size: number }) {
+  const src = SHARE_EMOJI[emoji];
+  // eslint-disable-next-line @next/next/no-img-element -- next/og renders plain <img>.
+  return src ? <img src={src} width={size} height={size} alt="" /> : <span style={{ fontSize: size }}>{emoji}</span>;
+}
+
 export function TeamBlock({ emoji, color, name, score, sub, win, accent }: { emoji: string; color: string; name: string; score: string; sub?: string; win: boolean; accent: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 32, padding: "28px 0", borderBottom: `2px solid ${LINE}` }}>
-      <div style={{ display: "flex", width: 120, height: 120, alignItems: "center", justifyContent: "center", background: color, fontSize: 72 }}>{emoji}</div>
+      <div style={{ display: "flex", width: 120, height: 120, alignItems: "center", justifyContent: "center", background: color }}>
+        <Emoji emoji={emoji} size={72} />
+      </div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
         <span style={{ fontSize: 52, fontWeight: 800 }}>{name}</span>
         {sub ? <span style={{ fontSize: 28, color: MUTED }}>{sub}</span> : null}

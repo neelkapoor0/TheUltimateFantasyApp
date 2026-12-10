@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/server/auth";
 import { getBranding } from "@/server/branding";
 import { getDraft } from "@/server/draft";
 import { getLeague } from "@/server/leagues";
-import { shareCard } from "@/server/share-card";
+import { Emoji, shareCard } from "@/server/share-card";
 
 /** Every team's draft grade as a shareable image, once the draft is done. Members only. */
 export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leagueId]/draft">) {
@@ -30,7 +30,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leag
               <span style={{ display: "flex", width: 88, height: 60, alignItems: "center", justifyContent: "center", border: `3px solid ${color(g.grade)}`, color: color(g.grade), fontSize: 40, fontWeight: 900 }}>
                 {g.grade}
               </span>
-              <div style={{ display: "flex", width: 54, height: 54, alignItems: "center", justifyContent: "center", background: t.logo_color, fontSize: 32 }}>{t.logo_emoji}</div>
+              <div style={{ display: "flex", width: 54, height: 54, alignItems: "center", justifyContent: "center", background: t.logo_color }}>
+                <Emoji emoji={t.logo_emoji} size={32} />
+              </div>
               <span style={{ flex: 1, fontSize: 36, fontWeight: 700 }}>{t.name}</span>
               <span style={{ fontSize: 30, color: g.overExpected >= 0 ? "#3ddc84" : "#ff5c5c" }}>
                 {g.overExpected >= 0 ? "+" : ""}

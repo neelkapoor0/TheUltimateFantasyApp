@@ -105,4 +105,4 @@ This repo contains no data from any stats provider. Each instance fetches data w
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The emoji in share images are [Twemoji](https://github.com/twitter/twemoji) graphics © Twitter, Inc. and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
