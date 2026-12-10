@@ -214,6 +214,35 @@ test.describe("coin picks", () => {
   });
 });
 
+test.describe("lineup checkup", () => {
+  test.use({ storageState: stateFile("alex") });
+
+  test("one tap sets the best lineup", async ({ page }) => {
+    const fx = fixture();
+    const errors = watchErrors(page);
+    await page.goto(`/leagues/${fx.league.leagueId}/lineup`);
+    await expectHealthy(page);
+
+    // Make a problem: bench a starter, leaving a starting spot empty.
+    const section = (name: string) => page.getByRole("heading", { name, exact: true }).locator("xpath=ancestor::section[1]");
+    await section("Starters").getByRole("button", { name: "Move" }).first().click();
+    // "Here" beside the Bench heading sends the selected starter to the bench.
+    await page.getByRole("heading", { name: "Bench", exact: true }).locator("xpath=..").getByRole("button", { name: "Here" }).click();
+    await page.getByRole("button", { name: "Save lineup" }).click();
+    await expect(page.getByText("Lineup saved.")).toBeVisible();
+
+    const banner = page.getByRole("region", { name: "Lineup checkup" });
+    await expect(banner).toBeVisible();
+    const fix = banner.getByRole("button", { name: "Set best lineup" });
+    await fix.click();
+    // Once the best lineup is saved there's nothing left to gain.
+    await expect(fix).toBeHidden({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Set best lineup" })).toBeHidden();
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+});
+
 test.describe("access", () => {
   test.use({ storageState: stateFile("casey") });
 

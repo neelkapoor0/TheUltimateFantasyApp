@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ComponentProps } from "react";
 import type { Metadata } from "next";
 import { fill } from "@/copy/en";
 import { seasonCopy } from "@/copy/season";
@@ -11,6 +11,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { TeamLogo } from "@/components/leagues/team-logo";
 import { gameDetail } from "@/components/season/format";
 import { LineupEditor, type EditorPlayer } from "@/components/season/lineup-editor";
+import { BestLineupButton } from "@/components/season/best-lineup-button";
 import { WeekNav } from "@/components/season/week-nav";
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
@@ -128,7 +129,7 @@ async function Lineup({
 
       <WeekNav week={week} weeks={weeks} href={href} />
 
-      {checkup && (checkup.problems.length > 0 || checkup.emptySlots > 0 || checkup.gain >= 1) ? <CheckupBanner checkup={checkup} /> : null}
+      {checkup && (checkup.problems.length > 0 || checkup.emptySlots > 0 || checkup.gain >= 1) ? <CheckupBanner checkup={checkup} fix={{ leagueId: league.id, teamId: team.id, week, slots: league.settings.roster.slots, players }} /> : null}
 
       {players.length === 0 ? (
         <Card>
@@ -136,7 +137,8 @@ async function Lineup({
         </Card>
       ) : (
         <LineupEditor
-          key={`${team.id}-${week}`}
+          // A saved lineup (from here or the checkup's one-tap fix) remounts the editor with it.
+          key={`${team.id}-${week}-${players.map((p) => `${p.playerId}:${p.slot}`).join(",")}`}
           leagueId={league.id}
           teamId={team.id}
           week={week}
@@ -155,7 +157,7 @@ async function Lineup({
   );
 }
 
-function CheckupBanner({ checkup }: { checkup: Checkup }) {
+function CheckupBanner({ checkup, fix }: { checkup: Checkup; fix: ComponentProps<typeof BestLineupButton> }) {
   const c = insightsCopy.checkup;
   const out = checkup.problems.filter((p) => p.reason !== "doubtful").length;
   const loud = needsAttention(checkup);
@@ -177,10 +179,13 @@ function CheckupBanner({ checkup }: { checkup: Checkup }) {
         </ul>
       ) : null}
       {checkup.gain >= 1 ? (
-        <p className="text-sm text-muted">
-          {out > 0 || checkup.emptySlots > 0 ? `${fill(c.gain, { points: checkup.gain.toFixed(1) })}. ` : ""}
-          {c.hint}
-        </p>
+        <>
+          <p className="text-sm text-muted">
+            {out > 0 || checkup.emptySlots > 0 ? `${fill(c.gain, { points: checkup.gain.toFixed(1) })}. ` : ""}
+            {c.hint}
+          </p>
+          <BestLineupButton {...fix} />
+        </>
       ) : null}
     </section>
   );
