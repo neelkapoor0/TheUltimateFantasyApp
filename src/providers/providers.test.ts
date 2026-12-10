@@ -3,7 +3,7 @@ import { defaultScoring } from "@/domain/settings";
 import { fantasyPoints } from "@/domain/scoring/engine";
 import { fixtureGames, fixturePlayers, fixtureWeekStats } from "./fixture";
 import { buildWeekStats, mapDefenseLine, mapGameRow, mapPlayerStatRow } from "./nflverse";
-import { mapSleeperPlayer, mapSleeperPlayers } from "./sleeper";
+import { mapSleeperPlayer, mapSleeperPlayers, mapSleeperTrending } from "./sleeper";
 import { normalizeTeam } from "./teams";
 
 // All rows below are made up for tests; no provider data lives in this repo.
@@ -145,5 +145,25 @@ describe("fixture provider", () => {
   it("only reports stats for games that have started", () => {
     const games = fixtureGames(2026, new Date("2026-09-01T00:00:00Z"));
     expect(fixtureWeekStats(2026, 1, games)).toHaveLength(0);
+  });
+});
+
+describe("sleeper trending", () => {
+  it("ranks the list as given, keys defenses by team and skips junk", () => {
+    const rows = mapSleeperTrending("add", [
+      { player_id: "4034", count: 51234 },
+      { player_id: "JAX", count: 900 },
+      { player_id: "", count: 5 },
+      { player_id: "4034", count: 3 },
+      { player_id: "77", count: -1 },
+      { nope: true },
+    ]);
+    expect(rows).toEqual([
+      { kind: "add", playerId: "4034", count: 51234, rank: 1 },
+      { kind: "add", playerId: "JAX", count: 900, rank: 2 },
+    ]);
+  });
+  it("rejects a response that isn't a list", () => {
+    expect(() => mapSleeperTrending("drop", { error: "x" })).toThrow();
   });
 });

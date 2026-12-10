@@ -74,6 +74,39 @@ describe("sync jobs (fixture provider)", () => {
     expect(bye[0].bye).toBeGreaterThanOrEqual(5);
   });
 
+  it("stores trending players for known ids and keeps the sync going if trending fails", async () => {
+    const store = pgliteNflStore(t);
+    const trending = {
+      ...fx,
+      name: fx.name,
+      fetchPlayers: () => fx.fetchPlayers(),
+      fetchTrending: async (kind: "add" | "drop") => [
+        { kind, playerId: "fx-KC-QB1", count: kind === "add" ? 500 : 20, rank: 1 },
+        { kind, playerId: "not-a-player", count: 10, rank: 2 },
+      ],
+    };
+    const ok = await syncPlayers(store, { ...providers, players: trending });
+    expect(ok.details?.trending).toBe(2);
+    const { rows } = await t.db.query<{ kind: string; count: number }>("select kind, count from public.nfl_trending order by kind");
+    expect(rows).toEqual([
+      { kind: "add", count: 500 },
+      { kind: "drop", count: 20 },
+    ]);
+
+    const broken = { ...trending, fetchTrending: async () => Promise.reject(new Error("down")) };
+    const still = await syncPlayers(store, { ...providers, players: broken });
+    expect(still.details?.trendingError).toBe("down");
+    // The old lists stay until a sync succeeds.
+    expect((await t.db.query("select 1 from public.nfl_trending")).rows).toHaveLength(2);
+
+    const reader = await createOnboardedUser(t, "Reader");
+    expect((await t.asUser(reader, (tx) => tx.query("select player_id from public.nfl_trending"))).rows).toHaveLength(2);
+    await expectDbError(
+      t.asUser(reader, (tx) => tx.query("insert into public.nfl_trending (kind, player_id, count, rank) values ('add', 'fx-KC-QB1', 1, 1)")),
+      /permission denied/,
+    );
+  });
+
   it("records failures instead of throwing", async () => {
     const store = pgliteNflStore(t);
     const broken = { ...providers, players: { name: "broken", fetchPlayers: async () => [] } };

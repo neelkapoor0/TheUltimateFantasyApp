@@ -1,6 +1,6 @@
 import type { Position } from "@/domain/settings/schema";
 import { normalizeTeam } from "./teams";
-import { fetchText, ProviderError, type PlayerRecord, type PlayerSource } from "./types";
+import { fetchText, ProviderError, type PlayerRecord, type PlayerSource, type TrendingRecord } from "./types";
 
 /**
  * Sleeper's public, documented API (https://docs.sleeper.com/). No key.
@@ -8,6 +8,8 @@ import { fetchText, ProviderError, type PlayerRecord, type PlayerSource } from "
  * 1,000 requests a minute. We call it once a day.
  */
 const PLAYERS_URL = "https://api.sleeper.app/v1/players/nfl";
+/** Most added / dropped over the last day, across Sleeper's users. */
+const TRENDING_URL = (kind: "add" | "drop") => `https://api.sleeper.app/v1/players/nfl/trending/${kind}?lookback_hours=24&limit=25`;
 
 const POSITION_MAP: Record<string, Position> = { QB: "QB", RB: "RB", WR: "WR", TE: "TE", K: "K", DEF: "DST" };
 
@@ -96,8 +98,35 @@ export function mapSleeperPlayers(json: Record<string, SleeperPlayer>): PlayerRe
   return out;
 }
 
+/**
+ * Map Sleeper's trending list ([{ player_id, count }], most first). Team
+ * defenses come back as team codes, which is how we key them too.
+ */
+export function mapSleeperTrending(kind: "add" | "drop", json: unknown): TrendingRecord[] {
+  if (!Array.isArray(json)) throw new ProviderError("sleeper", "unexpected trending response");
+  const out: TrendingRecord[] = [];
+  for (const item of json) {
+    const id = item && typeof item === "object" ? String((item as { player_id?: unknown }).player_id ?? "").trim() : "";
+    const count = Number((item as { count?: unknown })?.count);
+    if (!id || !Number.isFinite(count) || count < 0) continue;
+    const playerId = /^[A-Z]{2,3}$/.test(id) ? (normalizeTeam(id) ?? id) : id;
+    if (out.some((r) => r.playerId === playerId)) continue;
+    out.push({ kind, playerId, count: Math.round(count), rank: out.length + 1 });
+  }
+  return out;
+}
+
 export const sleeperPlayers: PlayerSource = {
   name: "sleeper",
+  async fetchTrending(kind) {
+    const text = await fetchText(TRENDING_URL(kind), "sleeper", 30_000);
+    try {
+      return mapSleeperTrending(kind, JSON.parse(text));
+    } catch (error) {
+      if (error instanceof ProviderError) throw error;
+      throw new ProviderError("sleeper", "trending response wasn't JSON");
+    }
+  },
   async fetchPlayers() {
     const text = await fetchText(PLAYERS_URL, "sleeper", 120_000);
     let json: unknown;

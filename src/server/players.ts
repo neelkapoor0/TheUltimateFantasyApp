@@ -206,3 +206,39 @@ export async function playerOwnership(playerId: string, userId: string): Promise
     return { leagueId: l.id, leagueName: l.name, team, mine: !!team && team.id === l.myTeam?.id };
   });
 }
+
+export interface TrendingPlayer {
+  id: string;
+  name: string;
+  position: Position;
+  team: string | null;
+  count: number;
+}
+
+/**
+ * Who's moving: the most added and dropped players across fantasy football
+ * (synced daily from the players feed), and the most added in this
+ * instance's own leagues over the last week (counts only, no league names).
+ */
+export async function trendingPlayers(season: number, limit = 5): Promise<{ added: TrendingPlayer[]; dropped: TrendingPlayer[]; here: TrendingPlayer[] }> {
+  const supabase = await createClient();
+  type Joined = { kind: "add" | "drop"; count: number; player: { id: string; full_name: string; position: Position; team: string | null } | null };
+  const [{ data: feed }, { data: local }] = await Promise.all([
+    supabase.from("nfl_trending").select("kind, count, player:nfl_players(id, full_name, position, team)").lte("rank", limit).order("rank"),
+    supabase.rpc("trending_players", { p_season: season, p_limit: limit }),
+  ]);
+  const rows = (feed ?? []) as unknown as Joined[];
+  const pick = (kind: "add" | "drop") =>
+    rows.flatMap((r) => (r.kind === kind && r.player ? [{ id: r.player.id, name: r.player.full_name, position: r.player.position, team: r.player.team, count: r.count }] : []));
+  const localRows = (local ?? []) as Array<{ player_id: string; adds: number }>;
+  let here: TrendingPlayer[] = [];
+  if (localRows.length) {
+    const { data: players } = await supabase.from("nfl_players").select("id, full_name, position, team").in("id", localRows.map((r) => r.player_id));
+    const byId = new Map((players ?? []).map((p) => [p.id as string, p]));
+    here = localRows.flatMap((r) => {
+      const p = byId.get(r.player_id);
+      return p ? [{ id: p.id as string, name: p.full_name as string, position: p.position as Position, team: p.team as string | null, count: r.adds }] : [];
+    });
+  }
+  return { added: pick("add"), dropped: pick("drop"), here };
+}

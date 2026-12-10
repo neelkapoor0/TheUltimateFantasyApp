@@ -54,9 +54,21 @@ export interface StatLineRecord {
   isFinal: boolean;
 }
 
+/** One player on a "most added" or "most dropped" list. */
+export interface TrendingRecord {
+  kind: "add" | "drop";
+  playerId: string;
+  /** How many adds (or drops) in the lookback window. */
+  count: number;
+  /** 1 = most. */
+  rank: number;
+}
+
 export interface PlayerSource {
   readonly name: string;
   fetchPlayers(): Promise<PlayerRecord[]>;
+  /** Optional: who's being added and dropped right now, across the source's users. */
+  fetchTrending?(kind: "add" | "drop"): Promise<TrendingRecord[]>;
 }
 
 export interface ScheduleSource {

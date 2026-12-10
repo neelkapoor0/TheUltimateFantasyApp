@@ -285,6 +285,13 @@ export function supabaseNflStore(db: SupabaseClient): NflStore {
       await write("prune defense ranks", () => db.from("defense_ranks").delete().eq("season", season).lt("updated_at", now));
     },
 
+    async replaceTrending(rows, kinds) {
+      const now = new Date().toISOString();
+      const mapped = rows.map((r) => ({ kind: r.kind, player_id: r.playerId, count: r.count, rank: r.rank, synced_at: now }));
+      if (mapped.length) await write("upsert trending", () => db.from("nfl_trending").upsert(mapped, { onConflict: "kind,player_id" }));
+      await write("prune trending", () => db.from("nfl_trending").delete().in("kind", kinds).lt("synced_at", now));
+    },
+
     async setSyncState(job, state: SyncState) {
       const now = new Date().toISOString();
       const row: Record<string, unknown> = { job, status: state.status, message: state.message ?? null };

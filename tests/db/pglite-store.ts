@@ -150,6 +150,14 @@ export function pgliteNflStore(t: TestDb): NflStore {
         }
       });
     },
+    async replaceTrending(rows, kinds) {
+      await svc(async (tx) => {
+        await tx.query("delete from public.nfl_trending where kind = any($1)", [kinds]);
+        for (const r of rows) {
+          await tx.query("insert into public.nfl_trending (kind, player_id, count, rank) values ($1,$2,$3,$4)", [r.kind, r.playerId, r.count, r.rank]);
+        }
+      });
+    },
     async setSyncState(job, state) {
       await svc(async (tx) => {
         await tx.query(

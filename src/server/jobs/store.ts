@@ -1,6 +1,6 @@
 import type { StatLine } from "@/domain/scoring/engine";
 import type { Position } from "@/domain/settings/schema";
-import type { GameRecord, PlayerRecord } from "@/providers/types";
+import type { GameRecord, PlayerRecord, TrendingRecord } from "@/providers/types";
 import type { SeasonTotal } from "@/domain/stats/season";
 import type { DefenseAllowed, Vibes } from "@/domain/insights/player";
 import type { RankFlavor, RankRow } from "@/domain/rankings";
@@ -49,6 +49,8 @@ export interface NflStore {
   replaceRanks(season: number, rows: Array<RankRow & { flavor: RankFlavor; vibes?: Vibes | null }>): Promise<void>;
   /** Replace a season's points-allowed-by-position defense ranks (every flavor given). */
   replaceDefenseRanks(season: number, rows: Array<DefenseAllowed & { flavor: RankFlavor }>): Promise<void>;
+  /** Replace the trending lists (kinds given are replaced whole). */
+  replaceTrending(rows: TrendingRecord[], kinds: Array<"add" | "drop">): Promise<void>;
   setSyncState(job: string, state: SyncState): Promise<void>;
 }
 

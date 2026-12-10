@@ -6,7 +6,8 @@ import { POSITIONS } from "@/domain/settings/schema";
 import { cn } from "@/lib/cn";
 import { NFL_TEAM_ABBRS } from "@/providers/teams";
 import { requireOnboardedUser } from "@/server/auth";
-import { browsePlayers, getNflWeek, PLAYER_SORTS, type PlayerSort } from "@/server/players";
+import { browsePlayers, getNflWeek, PLAYER_SORTS, trendingPlayers, type PlayerSort } from "@/server/players";
+import { Trending } from "@/components/players/trending";
 import { rowNumbers } from "@/components/players/row-numbers";
 import { GradeChip, RowTags } from "@/components/insights/row-tags";
 import { rowInsights } from "@/server/insights";
@@ -40,7 +41,11 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
   const page = Math.min(20, Math.max(0, Number(one(params.page)) || 0));
 
   const { season, week } = await getNflWeek();
-  const { players, total } = await browsePlayers({ season, week, q, position: pos, team, sort, includeInactive: all, page });
+  const showTrending = !q && !pos && !team && page === 0;
+  const [{ players, total }, trending] = await Promise.all([
+    browsePlayers({ season, week, q, position: pos, team, sort, includeInactive: all, page }),
+    showTrending ? trendingPlayers(season) : null,
+  ]);
   const insights = await rowInsights(players, season, week);
 
   const href = (patch: Record<string, string | number>) => {
@@ -81,6 +86,8 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
           {playerCopy.search}
         </button>
       </form>
+
+      {trending ? <Trending {...trending} /> : null}
 
       <nav aria-label="Positions" className="-mx-5 overflow-x-auto px-5">
         <ul className="flex gap-2">

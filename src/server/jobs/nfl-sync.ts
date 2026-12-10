@@ -52,6 +52,19 @@ export async function syncPlayers(store: NflStore, providers: Providers, now: Da
     }
   }
   await store.upsertPlayers(players);
+  // Best effort: who's being added and dropped across the source's users.
+  const fetchTrending = providers.players.fetchTrending?.bind(providers.players);
+  if (fetchTrending) {
+    try {
+      const known = new Set(players.map((p) => p.id));
+      const lists = await Promise.all([fetchTrending("add"), fetchTrending("drop")]);
+      const rows = lists.flat().filter((r) => known.has(r.playerId));
+      await store.replaceTrending(rows, ["add", "drop"]);
+      details.trending = rows.length;
+    } catch (error) {
+      details.trendingError = error instanceof Error ? error.message : String(error);
+    }
+  }
   return { message: `Synced ${players.length} players from ${providers.players.name}.${note}`, details };
 }
 

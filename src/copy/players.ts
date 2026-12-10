@@ -4,6 +4,13 @@ export const playerCopy = {
   search: "Search players",
   allPositions: "All",
   allTeams: "All teams",
+  trending: {
+    title: "Trending",
+    added: "Most added · 24h",
+    dropped: "Most dropped · 24h",
+    here: "Added in leagues here · 7 days",
+    source: "Adds and drops across Sleeper's fantasy players, updated daily.",
+  },
   freeAgent: "Free agent",
   projected: "Proj",
   projectedLong: "Projected this week",
