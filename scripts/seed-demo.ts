@@ -1,0 +1,64 @@
+/**
+ * Create a demo league full of fake managers, so you can try lineups,
+ * matchups and standings without inviting real people.
+ *
+ *   pnpm seed:demo                          # 10 teams, this NFL season, from week 1
+ *   pnpm seed:demo --teams 8 --start-week 3 --season 2026
+ *   pnpm seed:demo --predraft               # teams only: run a live draft yourself
+ *   pnpm seed:demo --name "Sunday Night Demo"
+ *
+ * You (the instance admin) become the commissioner and manage team 1; the
+ * other managers are fake accounts (demo-manager-N@example.test) that can't
+ * sign in. Needs NFL data synced first (Admin → Sync NFL data, or
+ * `pnpm sync:nfl all`). Afterwards, `pnpm replay --through N` scores weeks 1..N.
+ *
+ * Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local.
+ */
+import { createClient } from "@supabase/supabase-js";
+import { seasonForDate } from "@/domain/nfl/calendar";
+import { row, seedDemoLeague } from "./lib/demo-league";
+
+function arg(name: string): number | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  const v = i > 0 ? Number(process.argv[i + 1]) : NaN;
+  return Number.isFinite(v) ? v : undefined;
+}
+
+async function main() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) {
+    console.error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (in .env.local).");
+    process.exit(1);
+  }
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const season = arg("season") ?? seasonForDate(new Date());
+
+  // The first account to sign up is the instance admin. Seeding before that
+  // would make a fake manager the admin, so insist on a real owner first.
+  const instance = row<{ admin_user_id: string | null }>(await db.from("instance_settings").select("admin_user_id").single(), "instance settings");
+  const owner = instance.admin_user_id;
+  if (!owner) {
+    console.error("Sign up in the app first (the first account becomes the admin), then run this again.");
+    process.exit(1);
+  }
+  const ownerProfile = row<{ display_name: string; onboarded_at: string | null }>(await db.from("profiles").select("display_name, onboarded_at").eq("id", owner).single(), "owner profile");
+  if (!ownerProfile.onboarded_at) {
+    console.error("Finish onboarding in the app first, then run this again.");
+    process.exit(1);
+  }
+
+  const predraft = process.argv.includes("--predraft");
+  const nameAt = process.argv.indexOf("--name");
+  const name = nameAt > 0 ? process.argv[nameAt + 1]?.slice(0, 40) : undefined;
+  console.log(`Creating a demo league for ${season}${predraft ? " (ready to draft)" : ""}…`);
+  const result = await seedDemoLeague(db, { ownerId: owner, season, teamCount: arg("teams"), startWeek: arg("start-week"), name, phase: predraft ? "predraft" : "regular" });
+  console.log(`✓ Created "${result.name}" with ${result.rostered} rostered players and ${result.matchups} matchups.`);
+  console.log(`  Open /leagues/${result.leagueId} signed in as ${ownerProfile.display_name}.`);
+  if (!predraft) console.log(`  Score past weeks with: pnpm replay --season ${season} --through <week>`);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

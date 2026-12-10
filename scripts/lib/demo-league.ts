@@ -1,0 +1,203 @@
+/**
+ * Build a demo league: fake managers, a snake draft by rank, opening-week
+ * lineups and a schedule. Used by `pnpm seed:demo` and the end-to-end tests.
+ */
+import { randomBytes } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { autoDraft, type DraftablePlayer } from "@/domain/draft";
+import { optimalLineup } from "@/domain/lineup";
+import { roundRobin, startWeekRange } from "@/domain/schedule";
+import { defaultSettings, type Position } from "@/domain/settings";
+
+// Emojis and colors come from the built-in presets (src/lib/avatars.ts), like real picks.
+const MANAGERS = [
+  { name: "Gridiron Gus", emoji: "🦬", color: "#f97316", team: "Bison Stampede" },
+  { name: "Blitz Betty", emoji: "⚡", color: "#8b5cf6", team: "Lightning Lane" },
+  { name: "Coach Kit", emoji: "🐺", color: "#78716c", team: "Wolf Formation" },
+  { name: "Punt Queen", emoji: "👑", color: "#ec4899", team: "Royal Return" },
+  { name: "Endzone Ed", emoji: "🐬", color: "#06b6d4", team: "Dolphin Kick" },
+  { name: "Huddle Hal", emoji: "🦅", color: "#84cc16", team: "Sky Patrol" },
+  { name: "Snap Sam", emoji: "🐊", color: "#22c55e", team: "Swamp Snappers" },
+  { name: "Redzone Rae", emoji: "🔥", color: "#ef4444", team: "Hot Routes" },
+  { name: "Fumble Finn", emoji: "🧊", color: "#3b82f6", team: "Ice Breakers" },
+  { name: "Audible Ava", emoji: "🎯", color: "#f59e0b", team: "Bullseye Brigade" },
+  { name: "Lateral Lou", emoji: "🐴", color: "#d946ef", team: "Dark Horses" },
+  { name: "Spiral Sky", emoji: "🌪️", color: "#14b8a6", team: "Tight Spirals" },
+  { name: "Sack Sasha", emoji: "🐻", color: "#334155", team: "Bear Crawl" },
+  { name: "Option Ollie", emoji: "🦖", color: "#6366f1", team: "Dino Defense" },
+  { name: "Kickoff Kai", emoji: "🚀", color: "#f97316", team: "Launch Crew" },
+];
+
+// 9 starters' worth plus depth: 15 of the default 17 spots, leaving room to add.
+const NEEDS: Record<Position, number> = { QB: 2, RB: 4, WR: 5, TE: 2, K: 1, DST: 1 };
+
+/** Unwrap a Supabase result, failing loudly on errors. Writes return no data, so null is fine there. */
+type Result = { data: unknown; error: { message: string } | null };
+
+export function must<T = unknown>(result: Result, what: string): T {
+  if (result.error) throw new Error(`${what}: ${result.error.message}`);
+  return result.data as T;
+}
+
+export function row<T>(result: Result, what: string): T {
+  const data = must<T | null>(result, what);
+  if (data === null || data === undefined) throw new Error(`${what}: nothing found`);
+  return data;
+}
+
+export async function findUserByEmail(db: SupabaseClient, email: string): Promise<string | null> {
+  for (let page = 1; page < 50; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error(`list users: ${error.message}`);
+    const hit = data.users.find((u) => u.email === email);
+    if (hit) return hit.id;
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
+
+async function demoManager(db: SupabaseClient, i: number, prefix: string): Promise<string> {
+  const m = MANAGERS[i];
+  const email = `${prefix}-${i + 1}@example.test`;
+  let id = await findUserByEmail(db, email);
+  if (!id) {
+    const { data, error } = await db.auth.admin.createUser({
+      email,
+      // Random and never shown: demo managers aren't meant to sign in.
+      password: randomBytes(24).toString("base64url"),
+      email_confirm: true,
+    });
+    if (error || !data.user) throw new Error(`create ${email}: ${error?.message}`);
+    id = data.user.id;
+  }
+  must(
+    await db
+      .from("profiles")
+      .update({
+        display_name: m.name,
+        avatar_emoji: m.emoji,
+        avatar_color: m.color,
+        birth_month: 1,
+        birth_year: 1990,
+        time_zone: "America/New_York",
+        onboarded_at: new Date().toISOString(),
+      })
+      .eq("id", id),
+    `profile for ${email}`,
+  );
+  return id;
+}
+
+export interface SeedOptions {
+  ownerId: string;
+  teamCount?: number;
+  season: number;
+  startWeek?: number;
+  name?: string;
+  /** Email prefix for fake managers: `${prefix}-N@example.test`. */
+  managerPrefix?: string;
+  /** "regular": drafted, scheduled and started. "predraft": teams only, ready for a live draft. */
+  phase?: "regular" | "predraft";
+}
+
+export async function seedDemoLeague(db: SupabaseClient, opts: SeedOptions) {
+  const teamCount = Math.max(4, Math.min(16, opts.teamCount ?? 10));
+  const settings = defaultSettings({ teamCount });
+  // Demo leagues often start mid-season: no trade deadline, and a short
+  // review window so trades can be tried out the same day.
+  settings.trades.deadlineWeek = null;
+  settings.trades.reviewHours = 1;
+  settings.trades.vetoMode = "commissioner";
+  if ((opts.phase ?? "regular") === "predraft") {
+    // Drafting late in the NFL season: a short season (2 weeks + a final)
+    // still fits in the weeks that are left. Quick clocks for testing.
+    settings.schedule.regularSeasonWeeks = 2;
+    settings.schedule.playoffTeams = 2;
+    settings.draft.pickSeconds = 30;
+  }
+  const weeks = settings.schedule.regularSeasonWeeks;
+  // Replays score past weeks on purpose, so the seed may start before the current week.
+  const startWeek = Math.max(1, Math.min(startWeekRange(settings, 1).last, opts.startWeek ?? 1));
+  const phase = opts.phase ?? "regular";
+
+  const players: DraftablePlayer[] = [];
+  for (let from = 0; ; from += 1000) {
+    const rows = row<Array<{ id: string; position: Position; search_rank: number | null }>>(
+      await db
+        .from("nfl_players")
+        .select("id, position, search_rank")
+        .eq("active", true)
+        .not("team", "is", null)
+        .order("search_rank", { ascending: true, nullsFirst: false })
+        .range(from, from + 999),
+      "players",
+    );
+    players.push(...rows.map((p) => ({ id: p.id, position: p.position, rank: p.search_rank })));
+    if (rows.length < 1000) break;
+  }
+  if (players.length < teamCount * 15) throw new Error(`Only ${players.length} players found. Run \`pnpm sync:nfl players\` first.`);
+
+  const managers: string[] = [];
+  for (let i = 0; i < teamCount - 1; i++) managers.push(await demoManager(db, i, opts.managerPrefix ?? "demo-manager"));
+
+  const name = opts.name ?? `Demo League ${new Date().toISOString().slice(5, 10)}`;
+  const leagueId = must<string>(
+    await db.rpc("create_league", {
+      p_actor: opts.ownerId,
+      p_name: name,
+      p_time_zone: "America/New_York",
+      p_season: opts.season,
+      p_settings: settings,
+      p_team_name: "Commish Crew",
+    }),
+    "create league",
+  );
+  const league = row<{ current_season_id: string }>(await db.from("leagues").select("current_season_id").eq("id", leagueId).single(), "league");
+  const seasonId = league.current_season_id;
+  const teams = row<Array<{ id: string; slot: number }>>(await db.from("teams").select("id, slot").eq("season_id", seasonId).order("slot"), "teams");
+
+  // Fake managers take teams 2..N (direct writes: join_league needs a signed-in user).
+  for (let i = 0; i < managers.length; i++) {
+    const team = teams[i + 1];
+    const m = MANAGERS[i];
+    must(await db.from("league_members").insert({ league_id: leagueId, user_id: managers[i], role: "manager" }), "member");
+    must(await db.from("team_managers").insert({ team_id: team.id, season_id: seasonId, user_id: managers[i] }), "manager");
+    must(await db.from("teams").update({ name: m.team, logo_emoji: m.emoji, logo_color: m.color }).eq("id", team.id), "team");
+  }
+  const teamIds = teams.map((t) => t.id);
+  if (phase === "predraft") {
+    // The fake managers will never open the app: their teams draft on autopilot.
+    const rounds = Object.entries(settings.roster.slots).reduce((n, [slot, count]) => n + (slot === "IR" ? 0 : count), 0);
+    must(
+      await db.from("drafts").insert({
+        season_id: seasonId,
+        type: settings.draft.type,
+        mode: settings.draft.mode,
+        pick_seconds: settings.draft.pickSeconds,
+        rounds,
+        team_order: teamIds,
+        auto_teams: teamIds.slice(1),
+      }),
+      "draft",
+    );
+    return { leagueId, seasonId, teamIds, name, rostered: 0, matchups: 0, startWeek };
+  }
+
+  // An automatic snake draft by rank.
+  const draft = autoDraft(teamIds, players, NEEDS);
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const roster = [...draft].flatMap(([teamId, ids]) => ids.map((player_id) => ({ season_id: seasonId, team_id: teamId, player_id, acquired_via: "draft" })));
+  must(await db.from("roster_entries").insert(roster), "rosters");
+
+  // Opening-week lineups: best-ranked players start.
+  const lineups = [...draft].flatMap(([teamId, ids]) => {
+    const pool = ids.map((id) => ({ playerId: id, position: byId.get(id)!.position, points: 10000 - (byId.get(id)!.rank ?? 9999) }));
+    return optimalLineup(pool, settings.roster.slots).map((a) => ({ team_id: teamId, season_id: seasonId, week: startWeek, player_id: a.playerId, slot: a.slot }));
+  });
+  must(await db.from("lineup_entries").insert(lineups), "lineups");
+
+  const schedule = roundRobin(teamIds, weeks, Date.now() % 100000).map((m) => ({ ...m, week: m.week + startWeek - 1 }));
+  must(await db.rpc("create_schedule", { p_actor: opts.ownerId, p_season: seasonId, p_matchups: schedule }), "schedule");
+  must(await db.from("league_seasons").update({ phase: "regular" }).eq("id", seasonId), "start season");
+  return { leagueId, seasonId, teamIds, name, rostered: roster.length, matchups: schedule.length, startWeek };
+}
