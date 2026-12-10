@@ -41,7 +41,7 @@ describe("lineup editor", () => {
     expect(html).toContain("Locked");
     expect(html).toContain("Bench Guy");
     // Starters' projections: 20.5 + 11.25.
-    expect(html).toContain("31.75");
+    expect(html).toContain("31.8"); // 20.5 + 11.25, shown with one decimal
     expect(html).toContain("Save lineup");
   });
 
