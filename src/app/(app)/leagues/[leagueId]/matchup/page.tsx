@@ -205,7 +205,7 @@ function SideBySide({
       {rows.map((r, i) => (
         <li key={`${r.slot}-${i}`} className="grid grid-cols-[1fr_2.5rem_1fr] items-center gap-2 px-3 py-2.5">
           {cell(r.a, "left")}
-          <span className="text-center text-[10px] font-bold uppercase text-faint">{SLOT_SHORT[r.slot]}</span>
+          <span className="text-center text-[10px] font-bold text-faint">{SLOT_SHORT[r.slot]}</span>
           {cell(r.b, "right")}
         </li>
       ))}
@@ -231,7 +231,7 @@ function Sweat({
   const left = (x: { toPlay: number }) => (x.toPlay ? fill(s.toPlay, { n: String(x.toPlay) }) : s.allDone);
   // The score bug above already shows win chance; this adds who's left and where it's being won.
   return (
-    <section className="rounded-sm border border-line bg-surface">
+    <section className="rounded-xl border border-line bg-surface">
       <header className="border-b border-line px-4 pb-3 pt-4">
         <h2 className="headline text-3xl">{score.status === "live" ? s.title : s.h2h}</h2>
         {!final ? (
@@ -254,7 +254,7 @@ function Sweat({
                 <li key={b.group} className="grid grid-cols-[3rem_1fr_2.5rem_1fr_3rem] items-center gap-2 text-sm">
                   <span className={cn("score text-right text-lg", b.home > b.away ? "text-text" : "text-faint")}>{b.home.toFixed(1)}</span>
                   <Meter value={total ? b.home / total : 0} tone={b.home > b.away ? "accent" : "muted"} className="rotate-180" />
-                  <span className="text-center font-mono text-[10px] font-bold text-faint">{b.group === "DST" ? "D/ST" : b.group}</span>
+                  <span className="text-center tabular text-[10px] font-bold text-faint">{b.group === "DST" ? "D/ST" : b.group}</span>
                   <Meter value={total ? b.away / total : 0} tone={b.away > b.home ? "accent" : "muted"} />
                   <span className={cn("score text-lg", b.away > b.home ? "text-text" : "text-faint")}>{b.away.toFixed(1)}</span>
                 </li>
@@ -278,7 +278,7 @@ function RivalryLine({ me, them, themName, view }: { me: string; them: string; t
   const last = r.meetings[0];
   const record = `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`;
   return (
-    <section className="flex items-center gap-3 border border-line bg-surface px-4 py-3" aria-label={c.title}>
+    <section className="flex items-center gap-3 border border-line bg-surface px-4 py-3 rounded-2xl" aria-label={c.title}>
       <span className="chyron shrink-0 text-hot">{c.title}</span>
       <span className="min-w-0 text-sm">
         <span className="block font-semibold">{last ? fill(c.record, { record, team: themName }) : fill(c.first, { team: themName })}</span>

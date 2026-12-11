@@ -49,19 +49,19 @@ export default async function LandingPage() {
 
       <ul className="mt-10 space-y-2" aria-label="What you'll see every week">
         {HERO_STATS.map((s, i) => (
-          <li key={s.tag} className="animate-rise flex items-start gap-3 border border-line bg-surface p-3" style={{ animationDelay: `${i * 90}ms` }}>
+          <li key={s.tag} className="animate-rise flex items-start gap-3 border border-line bg-surface p-3 rounded-2xl" style={{ animationDelay: `${i * 90}ms` }}>
             <Tag tone={s.tone}>{s.tag}</Tag>
             <span className="text-sm text-text/90">{s.text}</span>
           </li>
         ))}
       </ul>
 
-      <ul className="mt-10 grid gap-px border border-line bg-line">
+      <ul className="mt-10 grid gap-px border border-line bg-line rounded-2xl">
         {copy.landing.features.map((feature, i) => (
           <li key={feature.title} className="flex gap-4 bg-bg p-4">
             <span className="score w-8 shrink-0 text-3xl text-accent">{String(i + 1).padStart(2, "0")}</span>
             <span>
-              <span className="block font-display text-xl font-extrabold uppercase leading-tight">
+              <span className="block font-display text-xl font-extrabold leading-tight">
                 <span aria-hidden className="mr-1.5">
                   {feature.emoji}
                 </span>

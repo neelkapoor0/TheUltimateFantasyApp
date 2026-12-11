@@ -8,7 +8,7 @@ function initials(name: string) {
 }
 
 /**
- * The instance's mark: an accent block with a hard shadow. Short names (like
+ * The instance's mark: a tilted gradient pill. Short names (like
  * the default "SZN") go in the block whole; longer names get initials in the
  * block and the full name beside it.
  */
@@ -21,8 +21,8 @@ export async function BrandMark({ href = "/", size = "md" }: { href?: string; si
     <Link href={href} className="group inline-flex items-center gap-3" aria-label={name}>
       <span
         className={cn(
-          "hard inline-flex -rotate-2 items-center justify-center bg-accent font-display font-black uppercase leading-none text-accent-contrast transition group-active:translate-x-[3px] group-active:translate-y-[3px] group-active:shadow-none",
-          short ? (lg ? "h-14 px-3 text-4xl tracking-tight" : "h-9 px-2 text-2xl tracking-tight") : lg ? "h-14 w-14 text-2xl" : "h-9 w-9 text-base",
+          "grad-hype hard inline-flex -rotate-3 items-center justify-center overflow-hidden rounded-2xl font-display font-extrabold leading-none transition group-active:scale-95",
+          short ? (lg ? "h-14 px-4 text-4xl tracking-tighter" : "h-9 px-2.5 text-2xl tracking-tighter") : lg ? "h-14 w-14 text-2xl" : "h-9 w-9 text-base",
         )}
       >
         {branding.logoUrl ? (
@@ -35,7 +35,7 @@ export async function BrandMark({ href = "/", size = "md" }: { href?: string; si
         )}
       </span>
       {!short || branding.logoUrl ? (
-        <span className={cn("font-display font-black uppercase tracking-tight", lg ? "text-3xl" : "text-xl")}>{name}</span>
+        <span className={cn("font-display font-extrabold tracking-tight", lg ? "text-3xl" : "text-xl")}>{name}</span>
       ) : null}
     </Link>
   );

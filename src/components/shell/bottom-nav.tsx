@@ -32,7 +32,7 @@ function NavBar({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--shadow-color)/0.35)] backdrop-blur-xl"
     >
       <ul className="mx-auto flex max-w-lg">
         {ITEMS.map(({ href, label, icon: Icon }) => {
@@ -43,12 +43,13 @@ function NavBar({ pathname }: { pathname: string | null }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-col items-center gap-1 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider transition",
+                  "relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold transition",
                   active ? "text-accent" : "text-muted hover:text-text",
                 )}
               >
-                {active ? <span aria-hidden className="absolute inset-x-5 -top-px h-[3px] bg-accent" /> : null}
-                <Icon />
+                <span className={cn("flex h-8 w-14 items-center justify-center rounded-full transition", active && "bg-accent/15")}>
+                  <Icon />
+                </span>
                 {label}
               </Link>
             </li>

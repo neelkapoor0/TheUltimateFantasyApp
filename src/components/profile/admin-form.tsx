@@ -34,7 +34,7 @@ export function AdminForm({ initial }: { initial: AdminFormValues }) {
         <Field>
           <Label htmlFor="accentColor">{copy.admin.accent}</Label>
           <div className="flex gap-3">
-            <Input id="accentColor" name="accentColor" maxLength={7} defaultValue={initial.accentColor} placeholder={initial.defaults.accentColor} className="font-mono" />
+            <Input id="accentColor" name="accentColor" maxLength={7} defaultValue={initial.accentColor} placeholder={initial.defaults.accentColor} className="tabular" />
           </div>
           <FieldError>{state.fieldErrors?.accentColor}</FieldError>
         </Field>

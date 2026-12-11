@@ -11,9 +11,9 @@ export function Trending({ added, dropped, here }: { added: TrendingPlayer[]; dr
   if (added.length === 0 && dropped.length === 0 && here.length === 0) return null;
   const c = playerCopy.trending;
   return (
-    <section aria-label={c.title} className="space-y-2 border border-line bg-surface p-3">
-      <h2 className="chyron flex items-center gap-1.5 text-accent">
-        <span aria-hidden>{"//"}</span>
+    <section aria-label={c.title} className="lift space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+      <h2 className="headline flex items-center gap-2 text-xl">
+        <span aria-hidden>📈</span>
         {c.title}
       </h2>
       <div className="grid grid-cols-2 gap-3">
@@ -38,7 +38,7 @@ function List({ title, players, sign, tone }: { title: string; players: Trending
             <Link href={`/players/${p.id}`} className="min-w-0 flex-1 truncate font-semibold hover:underline">
               {p.position === "DST" && p.team ? `${p.team} D/ST` : shortName(p.name)}
             </Link>
-            <span className={`shrink-0 font-mono text-[11px] font-bold tabular-nums ${tone}`}>
+            <span className={`shrink-0 tabular text-[11px] font-bold tabular-nums ${tone}`}>
               {sign}
               {compact.format(p.count)}
             </span>

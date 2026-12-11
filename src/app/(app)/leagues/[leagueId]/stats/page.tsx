@@ -191,7 +191,7 @@ function TeamName({ league, id }: { league: LeagueDetail; id: string }) {
 function Move({ move }: { move: number | null }) {
   if (move === null) return null;
   if (move === 0) return <span className="text-faint">–</span>;
-  return <span className={cn("font-mono font-bold", move > 0 ? "text-success" : "text-danger")}>{move > 0 ? `▲${move}` : `▼${-move}`}</span>;
+  return <span className={cn("tabular font-bold", move > 0 ? "text-success" : "text-danger")}>{move > 0 ? `▲${move}` : `▼${-move}`}</span>;
 }
 
 function Awards({ league, awards }: { league: LeagueDetail; awards: NonNullable<Awaited<ReturnType<typeof getLeagueInsights>>["awards"]> }) {
@@ -199,7 +199,7 @@ function Awards({ league, awards }: { league: LeagueDetail; awards: NonNullable<
   const items = awardLines(league, awards);
 
   return (
-    <section className="relative overflow-hidden rounded-sm border-2 border-accent bg-surface">
+    <section className="relative overflow-hidden rounded-xl border-2 border-accent bg-surface">
       <div aria-hidden className="stripes-accent absolute inset-0 opacity-40" />
       <div className="relative px-4 py-4">
         <div className="flex items-center justify-between gap-3">
@@ -208,7 +208,7 @@ function Awards({ league, awards }: { league: LeagueDetail; awards: NonNullable<
         </div>
         <ul className="no-scrollbar -mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4">
           {items.map((it) => (
-            <li key={it.label} className="w-56 shrink-0 snap-start space-y-2 rounded-sm border border-line bg-bg p-3">
+            <li key={it.label} className="w-56 shrink-0 snap-start space-y-2 rounded-xl border border-line bg-bg p-3">
               <Tag tone={it.tone}>{it.label}</Tag>
               <p className="text-sm leading-snug">{it.line}</p>
             </li>

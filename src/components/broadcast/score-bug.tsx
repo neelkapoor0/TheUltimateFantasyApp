@@ -49,15 +49,15 @@ export function ScoreBug({
   const body = (
     <div
       className={cn(
-        "relative overflow-hidden rounded-sm border bg-surface",
-        status === "live" ? "border-live" : "border-line",
+        "lift relative overflow-hidden rounded-[var(--radius-card)] border-2 bg-surface",
+        status === "live" ? "border-live/70" : "border-transparent",
         className,
       )}
+      style={{
+        // Each side washed in its team color, meeting in the middle.
+        backgroundImage: `linear-gradient(100deg, color-mix(in srgb, ${home.color} 20%, transparent) 0%, transparent 46%, transparent 54%, color-mix(in srgb, ${away?.color ?? home.color} ${away ? 20 : 0}%, transparent) 100%)`,
+      }}
     >
-      {/* Team colors as hard edge bars, like a broadcast split screen. */}
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: home.color }} />
-      {away ? <span aria-hidden className="absolute inset-y-0 right-0 w-1" style={{ background: away.color }} /> : null}
-      {status === "live" ? <div aria-hidden className="stripes absolute inset-x-0 top-0 h-9" /> : null}
       <div className={cn("relative space-y-3", size === "lg" ? "p-5" : "p-3.5")}>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 truncate chyron text-faint">{kicker}</div>
@@ -65,7 +65,7 @@ export function ScoreBug({
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <Side team={home} align="left" size={size} winner={homeWins} dim={final && !homeWins && !!away} status={status} />
-          <span className="chyron text-faint">{away ? "vs" : ""}</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 text-[11px] font-extrabold text-muted">{away ? "vs" : ""}</span>
           {away ? (
             <Side team={away} align="right" size={size} winner={awayWins} dim={final && !awayWins} status={status} />
           ) : (
@@ -76,8 +76,8 @@ export function ScoreBug({
         </div>
         {chance !== null && !final && away ? <WinChanceBar home={chance} homeColor={home.color} awayColor={away.color} /> : null}
         {line ? (
-          <p className={cn("flex gap-2 border-t border-line pt-2.5 text-[13px] text-muted", size === "lg" && "text-sm")}>
-            <span aria-hidden className="font-mono font-bold text-accent">{"//"}</span>
+          <p className={cn("flex gap-2 rounded-xl bg-surface-2/70 px-3 py-2 text-[13px] text-muted", size === "lg" && "text-sm")}>
+            <span aria-hidden>🎙️</span>
             <span>{line}</span>
           </p>
         ) : null}
@@ -86,7 +86,7 @@ export function ScoreBug({
   );
 
   return href ? (
-    <Link href={href} className="block transition hover:-translate-y-px active:translate-y-px">
+    <Link href={href} className="block transition hover:-translate-y-0.5 active:scale-[0.99]">
       {body}
     </Link>
   ) : (
@@ -112,17 +112,17 @@ function Side({
   const logo = size === "lg" ? 44 : 32;
   return (
     <div className={cn("min-w-0 space-y-1.5", align === "right" && "text-right")}>
-      <div className={cn("flex items-center gap-2", align === "right" && "flex-row-reverse")}>
+      <div className={cn("flex flex-col gap-2", align === "right" ? "items-end" : "items-start")}>
         <TeamLogo emoji={team.emoji} color={team.color} size={logo} label={team.name} />
-        <div className="min-w-0">
-          <p className={cn("line-clamp-2 break-words font-display font-extrabold uppercase leading-[1.05] tracking-wide", size === "lg" ? "text-lg" : "text-base", team.mine && "text-accent")}>{team.name}</p>
-          {team.record ? <p className="font-mono text-[11px] font-semibold text-faint">{team.record}</p> : null}
+        <div className="min-w-0 max-w-full">
+          <p className={cn("line-clamp-2 text-balance font-display font-extrabold leading-[1.1]", size === "lg" ? "text-base" : "text-sm", team.mine && "text-accent")}>{team.name}</p>
+          {team.record ? <p className="tabular text-[11px] font-semibold text-faint">{team.record}</p> : null}
         </div>
       </div>
       <p
         className={cn(
           "score",
-          size === "lg" ? "text-6xl" : "text-4xl",
+          size === "lg" ? "text-5xl" : "text-4xl",
           winner ? "text-gold" : dim ? "text-faint" : "text-text",
         )}
       >

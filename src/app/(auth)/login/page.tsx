@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{copy.login.title}</h1>
+      <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{copy.login.title}</h1>
       <Suspense fallback={<div className="h-72" />}>
         <LoginOptions searchParams={searchParams} />
       </Suspense>

@@ -91,14 +91,14 @@ async function Picks({ params }: { params: Promise<{ leagueId: string }> }) {
     <div className="space-y-5">
       {title}
 
-      <section className="relative overflow-hidden border-2 border-accent bg-surface">
-        <div aria-hidden className="stripes-accent absolute inset-0 opacity-30" />
-        <div className="relative flex items-end justify-between gap-3 px-4 py-4">
+      <section className="relative overflow-hidden rounded-3xl grad-hype hard text-white">
+        <div aria-hidden className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15" />
+        <div className="relative flex items-end justify-between gap-3 px-5 py-5">
           <div>
-            <p className="chyron text-accent">{fill(c.wallet, { currency })}</p>
+            <p className="chyron text-white/80">🪙 {fill(c.wallet, { currency })}</p>
             <p className="score text-6xl leading-none">{balance ?? 0}</p>
           </div>
-          <div className="space-y-1 text-right text-xs text-muted">
+          <div className="space-y-1 text-right text-xs text-white/80">
             {inPlay ? <p>{fill(c.inPlay, { n: String(inPlay) })}</p> : null}
             <p>{fill(c.weekCount, { n: String(usedThisWeek), max: String(rules.maxOpenPicksPerWeek) })}</p>
             <p>{fill(c.maxPer, { n: String(maxAmount) })}</p>
@@ -116,14 +116,13 @@ async function Picks({ params }: { params: Promise<{ leagueId: string }> }) {
           const rest = list.filter((card) => !shown.includes(card));
           return (
             <section key={label} className="space-y-2">
-              <h2 className="chyron flex items-center gap-1.5 text-faint">
-                <span aria-hidden>{"//"}</span>
+              <h2 className="headline flex items-center gap-1.5 text-lg">
                 {label}
               </h2>
               <div className="space-y-3">{shown.map(cardFor)}</div>
               {rest.length ? (
                 <details className="group">
-                  <summary className="chyron cursor-pointer list-none border border-line px-3 py-2.5 text-center text-muted hover:text-text group-open:hidden">
+                  <summary className="chyron cursor-pointer list-none border border-line px-3 py-2.5 text-center text-muted hover:text-text group-open:hidden rounded-2xl">
                     {fill(c.more, { n: String(rest.length) })}
                   </summary>
                   <div className="space-y-3">{rest.map(cardFor)}</div>

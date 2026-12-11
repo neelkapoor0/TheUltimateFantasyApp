@@ -175,7 +175,7 @@ export function ScoringEditor({ ctx, saved }: { ctx: EditorContext; saved: Leagu
         if (stats.length === 0) return null;
         return (
           <div key={category} className="py-3">
-            <p className="pb-1 text-xs font-bold uppercase tracking-wider text-faint">{STAT_CATEGORY_LABELS[category]}</p>
+            <p className="pb-1 text-xs font-bold text-faint">{STAT_CATEGORY_LABELS[category]}</p>
             {stats.map((d) => (
               <div key={d.key} className="flex items-center justify-between gap-3 py-1.5">
                 <span className="min-w-0">
@@ -627,7 +627,7 @@ export function ScheduleEditor({ ctx, saved, teamCount }: { ctx: EditorContext; 
         {unused.length ? (
           <div className="flex flex-wrap gap-2">
             {unused.map((t: Tiebreaker) => (
-              <button key={t} type="button" onClick={() => set({ tiebreakers: [...value.tiebreakers, t] })} className="rounded-sm bg-surface-2 px-3 py-1.5 text-sm font-semibold text-accent">
+              <button key={t} type="button" onClick={() => set({ tiebreakers: [...value.tiebreakers, t] })} className="rounded-xl bg-surface-2 px-3 py-1.5 text-sm font-semibold text-accent">
                 + {TIEBREAKER_LABELS[t]}
               </button>
             ))}

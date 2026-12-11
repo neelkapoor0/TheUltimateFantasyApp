@@ -137,6 +137,8 @@ export const copy = {
     quietOff: "Off",
     teenNote: "Quiet hours are on by default for players under 18. You can change them.",
     timeZone: "Time zone",
+    theme: "Look",
+    themes: { system: "Auto", light: "Light", dark: "Dark" },
   },
   admin: {
     title: "Instance settings",

@@ -12,7 +12,7 @@ export default function UpdatePasswordPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md space-y-8 px-5 py-10">
       <BrandMark />
-      <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{copy.resetPassword.title}</h1>
+      <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{copy.resetPassword.title}</h1>
       <Suspense fallback={null}>
         <RequireRecoverySession />
       </Suspense>

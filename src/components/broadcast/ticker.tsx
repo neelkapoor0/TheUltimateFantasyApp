@@ -19,7 +19,7 @@ export function Ticker({ items, label = "League ticker", className }: { items: T
           <span
             aria-hidden
             className={cn(
-              "h-1.5 w-1.5 rounded-sm",
+              "h-1.5 w-1.5 rounded-xl",
               item.tone === "live" ? "bg-live" : item.tone === "final" ? "bg-gold" : "bg-accent",
             )}
           />
@@ -29,7 +29,7 @@ export function Ticker({ items, label = "League ticker", className }: { items: T
     </ul>
   );
   return (
-    <section aria-label={label} className={cn("group relative overflow-hidden rounded-sm border border-line bg-surface", className)}>
+    <section aria-label={label} className={cn("group relative overflow-hidden rounded-xl border border-line bg-surface", className)}>
       <div className="flex items-center">
         <span className="chyron z-10 flex shrink-0 items-center self-stretch bg-accent px-3 text-accent-contrast">Wire</span>
         <div className="relative flex-1 overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]">

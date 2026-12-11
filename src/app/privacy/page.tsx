@@ -13,7 +13,7 @@ export default async function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 leading-relaxed">
       <BrandMark />
-      <h1 className="font-display text-[2rem] font-bold uppercase leading-none">Privacy</h1>
+      <h1 className="font-display text-[2rem] font-bold leading-none">Privacy</h1>
       <p className="text-muted">
         {appName} is a private fantasy football app run by an individual for their friends, using open-source
         software. This page explains, in plain language, what it stores and why.

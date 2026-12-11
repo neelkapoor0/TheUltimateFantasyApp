@@ -55,7 +55,7 @@ export function Reactions({
             )}
           >
             <span aria-hidden>{emoji}</span>
-            {n > 0 ? <span className="font-mono text-[11px] font-bold tabular-nums">{n}</span> : null}
+            {n > 0 ? <span className="tabular text-[11px] font-bold tabular-nums">{n}</span> : null}
           </button>
         );
       })}

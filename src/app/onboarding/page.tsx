@@ -15,7 +15,7 @@ export default function OnboardingPage() {
     <main className="mx-auto min-h-dvh w-full max-w-md space-y-8 px-5 pb-12 pt-[max(2rem,env(safe-area-inset-top))]">
       <BrandMark />
       <div className="space-y-2">
-        <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{copy.onboarding.title}</h1>
+        <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{copy.onboarding.title}</h1>
         <p className="text-muted">{copy.onboarding.subtitle}</p>
       </div>
       <Suspense fallback={<div className="h-96" />}>

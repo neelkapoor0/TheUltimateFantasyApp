@@ -21,7 +21,7 @@ export function GradeChip({ insight }: { insight: RowInsight | undefined }) {
   return (
     <>
       {grade ? (
-        <span className={`mr-1 inline-block border px-1 align-[1px] font-mono text-[9px] font-bold leading-tight ${grade === "smash" ? "border-success/60 text-success" : "border-danger/60 text-danger"}`}>
+        <span className={`mr-1 inline-block border px-1 align-[1px] tabular text-[9px] font-bold leading-tight ${grade ==="smash"?"border-success/60 text-success":"border-danger/60 text-danger"}`}>
           {insightsCopy.grade[grade]}
         </span>
       ) : null}

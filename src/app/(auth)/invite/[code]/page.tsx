@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "League invite", robots: { index: fal
 export default function InvitePage({ params }: PageProps<"/invite/[code]">) {
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{leagueCopy.invite.title}</h1>
+      <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{leagueCopy.invite.title}</h1>
       <Suspense fallback={<div className="h-40 animate-pulse rounded-[var(--radius-card)] bg-surface" />}>
         <Invite params={params} />
       </Suspense>

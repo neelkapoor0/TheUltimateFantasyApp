@@ -65,7 +65,7 @@ export default async function HomePage() {
                 <Avatar emoji={user.profile.avatar_emoji} color={user.profile.avatar_color} size={52} />
                 <div className="min-w-0">
                   <p className="chyron text-accent">{copy.home.kicker}</p>
-                  <h1 className="truncate font-display text-[2rem] font-bold uppercase leading-none tracking-tight">
+                  <h1 className="truncate font-display text-[2rem] font-bold leading-none tracking-tight">
                     {fill(copy.home.greeting, { name: (user.profile.display_name ?? "").split(" ")[0] })}
                   </h1>
                 </div>
@@ -98,7 +98,7 @@ export default async function HomePage() {
                   <div aria-hidden className="stripes absolute inset-0" />
                   <div className="relative space-y-2">
                     <p className="chyron text-accent">{l.name}</p>
-                    <h2 className="font-display text-2xl font-bold uppercase">{copy.home.draftSoon}</h2>
+                    <h2 className="font-display text-2xl font-bold">{copy.home.draftSoon}</h2>
                     <p className="text-sm text-muted">{copy.home.draftSoonBody}</p>
                     <ButtonLink href={`/leagues/${l.id}/draft`} size="sm">
                       {copy.home.toDraft}
@@ -111,7 +111,7 @@ export default async function HomePage() {
 
               {leagues.length > 0 ? (
                 <section className="space-y-3">
-                  <h2 className="font-display text-lg font-semibold uppercase tracking-wide">{leagueCopy.list.title}</h2>
+                  <h2 className="font-display text-lg font-semibold">{leagueCopy.list.title}</h2>
                   <ul className="space-y-3">
                     {leagues.map((league) => (
                       <li key={league.id}>
@@ -134,7 +134,7 @@ export default async function HomePage() {
                   <p className="relative text-6xl" aria-hidden>
                     🏟️
                   </p>
-                  <h2 className="relative font-display text-2xl font-bold uppercase">{copy.home.emptyTitle}</h2>
+                  <h2 className="relative font-display text-2xl font-bold">{copy.home.emptyTitle}</h2>
                   <p className="relative text-muted">{copy.home.emptyBody}</p>
                   <ButtonLink href="/leagues/new" className="relative w-full">
                     {copy.home.createLeague}

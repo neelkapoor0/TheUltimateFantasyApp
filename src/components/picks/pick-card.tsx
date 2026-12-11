@@ -35,10 +35,10 @@ export function PickCard({ leagueId, card, mine, locked, lockLabel, maxAmount, a
   const chosen = card.options.find((o) => o.key === (mine?.option ?? choice));
 
   return (
-    <article className={cn("border bg-surface", mine ? "border-accent/60" : "border-line")}>
+    <article className={cn("lift overflow-hidden rounded-[var(--radius-card)] border bg-surface", mine ? "border-accent/60" : "border-transparent")}>
       <header className="flex items-start justify-between gap-3 px-4 pb-2 pt-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl font-extrabold uppercase leading-tight">{card.title}</h3>
+          <h3 className="font-display text-xl font-extrabold leading-tight">{card.title}</h3>
           {card.subtitle ? <p className="text-xs text-muted">{card.subtitle}</p> : null}
         </div>
         <span className={cn("chyron shrink-0 pt-1", locked ? "text-faint" : "text-accent")}>{locked ? c.locked : lockLabel}</span>
@@ -125,7 +125,7 @@ export function PickCard({ leagueId, card, mine, locked, lockLabel, maxAmount, a
                     key={n}
                     type="button"
                     onClick={() => setAmount(n)}
-                    className={cn("h-9 min-w-12 border px-2 font-mono text-sm font-bold", amount === n ? "border-accent bg-accent/15 text-accent" : "border-line text-muted")}
+                    className={cn("h-9 min-w-12 rounded-full border px-2 tabular text-sm font-bold", amount === n ? "border-accent bg-accent/15 text-accent" : "border-line text-muted")}
                   >
                     {n === maxAmount ? "MAX" : n}
                   </button>
@@ -138,7 +138,7 @@ export function PickCard({ leagueId, card, mine, locked, lockLabel, maxAmount, a
                 max={maxAmount}
                 value={amount}
                 onChange={(e) => setAmount(Math.max(0, Math.min(maxAmount, Math.floor(Number(e.target.value) || 0))))}
-                className="h-9 w-20 flex-1 border border-line bg-bg px-2 text-right font-mono text-sm"
+                className="h-9 w-20 flex-1 border border-line bg-bg px-2 text-right tabular text-sm rounded-2xl"
                 aria-label={fill(c.amount, { currency })}
               />
             </span>

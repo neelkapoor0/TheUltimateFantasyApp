@@ -9,14 +9,14 @@ export function LiveBadge({ status, label, className }: { status: BroadcastStatu
   return (
     <span
       className={cn(
-        "chyron inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5",
-        status === "live" && "bg-live text-white",
+        "chyron inline-flex items-center gap-1.5 rounded-full px-2.5 py-1",
+        status === "live" && "bg-live text-white shadow-[0_0_16px_-2px_var(--live)]",
         status === "final" && "bg-text text-bg",
         status === "upcoming" && "bg-surface-3 text-muted",
         className,
       )}
     >
-      {status === "live" ? <span aria-hidden className="h-1.5 w-1.5 animate-live-pulse rounded-sm bg-white" /> : null}
+      {status === "live" ? <span aria-hidden className="h-1.5 w-1.5 animate-live-pulse rounded-full bg-white" /> : null}
       {label ?? LABEL[status]}
     </span>
   );

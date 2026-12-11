@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Leagues" };
 export default function LeaguesPage() {
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{leagueCopy.list.title}</h1>
+      <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{leagueCopy.list.title}</h1>
       <div className="grid grid-cols-2 gap-3">
         <ButtonLink href="/leagues/new">{leagueCopy.list.create}</ButtonLink>
         <ButtonLink href="/leagues/join" variant="secondary">

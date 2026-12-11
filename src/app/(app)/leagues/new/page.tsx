@@ -12,7 +12,7 @@ export default function NewLeaguePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{leagueCopy.create.title}</h1>
+        <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{leagueCopy.create.title}</h1>
         <p className="text-muted">{leagueCopy.create.subtitle}</p>
       </div>
       <Suspense fallback={<PageSkeleton />}>

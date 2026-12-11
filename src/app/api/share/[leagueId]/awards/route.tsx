@@ -1,10 +1,9 @@
 import { fill } from "@/copy/en";
 import { insightsCopy } from "@/copy/insights";
 import { getCurrentUser } from "@/server/auth";
-import { getBranding } from "@/server/branding";
 import { awardLines, getLeagueInsights, type AwardTone } from "@/server/insights";
 import { getLeague } from "@/server/leagues";
-import { shareCard } from "@/server/share-card";
+import { shareCard, SHARE_ACCENT } from "@/server/share-card";
 
 /** The latest final week's awards as a shareable image. Members only. */
 export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leagueId]/awards">) {
@@ -12,9 +11,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leag
   if (!user) return new Response("Sign in first.", { status: 401 });
   const { leagueId } = await ctx.params;
   const league = await getLeague(leagueId, user);
-  const [ins, branding] = await Promise.all([getLeagueInsights(league), getBranding()]);
+  const ins = await getLeagueInsights(league);
   if (!ins.awards) return new Response("No awards yet.", { status: 404 });
-  const tone: Record<AwardTone, string> = { gold: "#ffd60a", cold: "#7cc4ff", accent: branding.accent, bad: "#ff5c5c", hot: "#ff6b2c" };
+  const tone: Record<AwardTone, string> = { gold: "#ffd60a", cold: "#7cc4ff", accent: SHARE_ACCENT, bad: "#ff5c5c", hot: "#ff6b2c" };
   return shareCard({
     kicker: league.name,
     title: fill(insightsCopy.awards.title, { week: String(ins.awards.week) }),

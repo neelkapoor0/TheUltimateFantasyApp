@@ -5,21 +5,21 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "lg" | "sm";
 
-// Sharp, uppercase, condensed. Primary buttons carry a hard shadow and press down on tap.
+// Round and friendly. Primary buttons are the brand gradient with a soft glow, and squish on tap.
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-sm font-display font-extrabold uppercase tracking-wide transition-[transform,box-shadow,background-color] disabled:pointer-events-none disabled:opacity-40 select-none";
+  "inline-flex items-center justify-center gap-2 rounded-full font-display font-bold tracking-tight transition-[transform,box-shadow,background-color,opacity] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 select-none";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-contrast hard active:translate-x-[3px] active:translate-y-[3px] active:shadow-none",
-  secondary: "border border-text/80 bg-transparent text-text hover:bg-surface-2 active:translate-y-px",
+  primary: "grad-hype hard hover:brightness-105",
+  secondary: "border-2 border-line bg-surface text-text hover:border-accent/50 hover:bg-surface-2",
   ghost: "text-muted hover:text-text hover:bg-surface-2",
-  danger: "border border-danger/60 bg-danger/10 text-danger hover:bg-danger/20 active:translate-y-px",
+  danger: "border-2 border-danger/40 bg-danger/10 text-danger hover:bg-danger/15",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[15px]",
-  md: "h-11 px-5 text-lg",
-  lg: "h-13 px-6 text-xl w-full",
+  sm: "h-9 px-4 text-sm",
+  md: "h-11 px-5 text-base",
+  lg: "h-13 px-6 text-lg w-full",
 };
 
 export function buttonClasses(variant: Variant = "primary", size: Size = "md", className?: string) {

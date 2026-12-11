@@ -64,7 +64,7 @@ export function AvatarPicker({
               aria-label={c}
               aria-pressed={c === color}
               onClick={() => setColor(c)}
-              className={cn("h-9 w-9 rounded-sm transition", c === color ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : "")}
+              className={cn("h-9 w-9 rounded-xl transition", c === color ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : "")}
               style={{ background: c }}
             />
           ))}

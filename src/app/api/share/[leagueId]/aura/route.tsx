@@ -1,8 +1,7 @@
 import { getCurrentUser } from "@/server/auth";
-import { getBranding } from "@/server/branding";
 import { getLeagueInsights } from "@/server/insights";
 import { getLeague } from "@/server/leagues";
-import { Emoji, shareCard } from "@/server/share-card";
+import { Emoji, shareCard, SHARE_ACCENT } from "@/server/share-card";
 
 /** The league's Aura power rankings as a shareable image. Members only. */
 export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leagueId]/aura">) {
@@ -10,7 +9,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leag
   if (!user) return new Response("Sign in first.", { status: 401 });
   const { leagueId } = await ctx.params;
   const league = await getLeague(leagueId, user);
-  const [ins, branding] = await Promise.all([getLeagueInsights(league), getBranding()]);
+  const ins = await getLeagueInsights(league);
   if (ins.aura.length === 0) return new Response("No rankings yet.", { status: 404 });
   return shareCard({
     kicker: `${league.name} · ${ins.finalWeeks} wks`,
@@ -21,7 +20,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leag
           const t = league.teams.find((x) => x.id === r.teamId)!;
           return (
             <div key={r.teamId} style={{ display: "flex", alignItems: "center", gap: 24, padding: "6px 0", borderBottom: "2px solid #2c2c2c" }}>
-              <span style={{ width: 64, fontSize: 44, fontWeight: 900, fontStyle: "italic", color: r.rank === 1 ? branding.accent : "#6b6b6b" }}>{r.rank}</span>
+              <span style={{ width: 64, fontSize: 44, fontWeight: 900, fontStyle: "italic", color: r.rank === 1 ? SHARE_ACCENT : "#6b6b6b" }}>{r.rank}</span>
               <div style={{ display: "flex", width: 54, height: 54, alignItems: "center", justifyContent: "center", background: t.logo_color }}>
                 <Emoji emoji={t.logo_emoji} size={32} />
               </div>

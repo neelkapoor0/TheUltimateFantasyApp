@@ -9,7 +9,7 @@ export function LeagueSwitcher({ current, leagues }: { current: { id: string; na
   return (
     <details className="group relative">
       <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <h1 className="truncate font-display text-2xl font-bold uppercase tracking-tight">{current.name}</h1>
+        <h1 className="truncate font-display text-2xl font-bold tracking-tight">{current.name}</h1>
         <svg aria-hidden className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-180" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m5 8 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

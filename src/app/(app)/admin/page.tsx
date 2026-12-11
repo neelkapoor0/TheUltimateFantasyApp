@@ -22,7 +22,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{copy.admin.title}</h1>
+        <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{copy.admin.title}</h1>
         <p className="text-sm text-muted">{copy.admin.subtitle}</p>
       </div>
       <Suspense fallback={<PageSkeleton />}>
@@ -59,8 +59,8 @@ export default function AdminPage() {
                             </span>
                             <span className="capitalize">{j.job}</span>
                             <span className="font-normal text-muted">updated {j.age}</span>
-                            {stale ? <span className="rounded bg-warning/20 px-1.5 text-[10px] font-bold uppercase text-warning">Stale</span> : null}
-                            {j.status === "error" ? <span className="rounded bg-danger/20 px-1.5 text-[10px] font-bold uppercase text-danger">Last run failed</span> : null}
+                            {stale ? <span className="rounded bg-warning/20 px-1.5 text-[10px] font-bold text-warning">Stale</span> : null}
+                            {j.status === "error" ? <span className="rounded bg-danger/20 px-1.5 text-[10px] font-bold text-danger">Last run failed</span> : null}
                           </p>
                           {j.message ? <p className="text-xs text-muted">{j.message}</p> : null}
                         </li>

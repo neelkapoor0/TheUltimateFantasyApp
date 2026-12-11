@@ -78,7 +78,7 @@ async function LeagueHome({ params }: { params: Promise<{ leagueId: string }> })
       ) : null}
 
       <Card className="space-y-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-faint">{leagueCopy.home.yourTeam}</p>
+        <p className="text-xs font-bold text-faint">{leagueCopy.home.yourTeam}</p>
         {myTeam ? (
           <div className="flex items-center gap-4">
             <TeamLogo emoji={myTeam.logo_emoji} color={myTeam.logo_color} size={64} label={myTeam.name} />
@@ -180,7 +180,7 @@ async function LeagueHome({ params }: { params: Promise<{ leagueId: string }> })
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold uppercase tracking-wide">{standings ? seasonCopy.standings.title : leagueCopy.home.teams}</h2>
+        <h2 className="font-display text-lg font-semibold">{standings ? seasonCopy.standings.title : leagueCopy.home.teams}</h2>
         <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface/90 sheen">
           {(standings ? standings.rows.map((r) => league.teams.find((t) => t.id === r.teamId)!) : league.teams).map((team) => (
             <TeamRow key={team.id} leagueId={league.id} team={team} mine={team.id === league.myTeamId} record={records?.get(team.id)} />

@@ -256,7 +256,7 @@ export function DraftRoom({
               {clock.status === "paused" ? draftCopy.room.paused : mine ? draftCopy.room.youreUp : draftCopy.room.onClock}
             </p>
             <p className="headline truncate text-3xl">{onClock?.name ?? "—"}</p>
-            <p className={cn("font-mono text-[11px] font-semibold uppercase tracking-wider", mine ? "text-accent-contrast/80" : "text-faint")}>
+            <p className={cn("tabular text-[11px] font-semibold", mine ? "text-accent-contrast/80" : "text-faint")}>
               {fill(draftCopy.room.roundOf, { round: String(round), rounds: String(rounds) })} · {fill(draftCopy.room.pick, { overall: String(clock.currentPick) })} ·{" "}
               {clock.picksMade}/{clock.total}
             </p>
@@ -277,7 +277,7 @@ export function DraftRoom({
               </span>
             ) : null}
             {canSim ? (
-              <button type="button" onClick={sim} disabled={pending} className="hard h-9 bg-accent px-3 font-display text-base font-extrabold uppercase text-accent-contrast active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:opacity-50">
+              <button type="button" onClick={sim} disabled={pending} className="hard h-9 bg-accent px-3 font-display text-base font-extrabold text-accent-contrast active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:opacity-50">
                 {pending ? draftCopy.room.simming : `⏩ ${onAutopilot ? draftCopy.room.simToEnd : draftCopy.room.sim}`}
               </button>
             ) : null}
@@ -287,7 +287,7 @@ export function DraftRoom({
               disabled={pending}
               aria-pressed={onAutopilot}
               className={cn(
-                "ml-auto h-9 border px-3 font-mono text-[11px] font-bold uppercase tracking-wider disabled:opacity-50",
+                "ml-auto h-9 border px-3 tabular text-[11px] font-bold disabled:opacity-50",
                 onAutopilot ? "border-gold bg-gold text-bg" : mine ? "border-accent-contrast/60 text-accent-contrast" : "border-line text-muted",
               )}
             >
@@ -304,10 +304,10 @@ export function DraftRoom({
       </section>
 
       {isAdmin && clock.status !== "complete" ? (
-        <div className="flex flex-wrap items-center gap-2 border border-dashed border-line px-3 py-2 [&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0">
+        <div className="flex flex-wrap items-center gap-2 border border-dashed border-line px-3 py-2 [&>div]:mt-0 [&>div]:border-0 [&>div]:pt-0 rounded-2xl">
           <span className="chyron text-faint">{draftCopy.room.commishTools}</span>
           {live ? (
-            <button type="button" onClick={autopick} disabled={pending} className="h-8 border border-line px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-muted hover:text-text disabled:opacity-50">
+            <button type="button" onClick={autopick} disabled={pending} className="h-8 border border-line px-3 tabular text-[11px] font-bold text-muted hover:text-text disabled:opacity-50 rounded-2xl">
               {draftCopy.room.autopick}
             </button>
           ) : null}
@@ -318,14 +318,14 @@ export function DraftRoom({
       {/* Just picked */}
       <JustPicked pick={latest} team={latest ? teamById.get(latest.teamId) : undefined} />
 
-      <nav aria-label="Draft room" className="grid grid-cols-4 border border-line">
+      <nav aria-label="Draft room" className="grid grid-cols-4 border border-line rounded-2xl">
         {(Object.keys(draftCopy.room.tabs) as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
             aria-pressed={tab === t}
-            className={cn("h-10 font-display text-base font-extrabold uppercase tracking-wide", tab === t ? "bg-text text-bg" : "text-muted")}
+            className={cn("h-10 font-display text-base font-extrabold", tab === t ? "bg-text text-bg" : "text-muted")}
           >
             {draftCopy.room.tabs[t]}
             {t === "queue" && queue.length > 0 ? ` ${queue.length}` : null}
@@ -341,7 +341,7 @@ export function DraftRoom({
             onChange={(e) => setQ(e.target.value)}
             placeholder={draftCopy.room.search}
             aria-label={draftCopy.room.search}
-            className="h-11 w-full border border-line bg-surface px-3 text-[16px] outline-none focus:border-accent"
+            className="h-11 w-full border border-line bg-surface px-3 text-[16px] outline-none focus:border-accent rounded-2xl"
           />
           <div className="no-scrollbar -mx-5 overflow-x-auto px-5">
             <div className="flex gap-1">
@@ -351,7 +351,7 @@ export function DraftRoom({
                   type="button"
                   onClick={() => setPos(p)}
                   aria-pressed={pos === p}
-                  className={cn("h-8 shrink-0 border px-3 font-mono text-[11px] font-bold uppercase tracking-wider", pos === p ? "border-text bg-text text-bg" : "border-line text-muted")}
+                  className={cn("h-8 shrink-0 border px-3 tabular text-[11px] font-bold", pos === p ? "border-text bg-text text-bg" : "border-line text-muted")}
                 >
                   {p === "" ? draftCopy.room.all : p === "DST" ? "D/ST" : p}
                 </button>
@@ -359,10 +359,10 @@ export function DraftRoom({
             </div>
           </div>
           {shown.length === 0 ? (
-            <p className="border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{draftCopy.room.noPlayers}</p>
+            <p className="border border-dashed border-line px-4 py-8 text-center text-sm text-muted rounded-2xl">{draftCopy.room.noPlayers}</p>
           ) : (
-            <div className="border border-line">
-              <div className="grid grid-cols-[2rem_1fr_3rem_2rem_auto] items-center gap-2 border-b border-line bg-surface-2 px-2 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-faint">
+            <div className="border border-line rounded-2xl">
+              <div className="grid grid-cols-[2rem_1fr_3rem_2rem_auto] items-center gap-2 border-b border-line bg-surface-2 px-2 py-1.5 tabular text-[10px] font-bold text-faint">
                 <span className="text-right">{draftCopy.room.cols.rank}</span>
                 <span>{draftCopy.room.cols.player}</span>
                 <span className="text-right">{draftCopy.room.cols.ppg}</span>
@@ -384,7 +384,7 @@ export function DraftRoom({
                             <span className="truncate text-sm font-semibold">{p.name}</span>
                             {p.injury ? <InjuryBadge status={p.injury} /> : null}
                           </span>
-                          <span className="mt-0.5 block truncate font-mono text-[10px] uppercase tracking-wide text-faint">
+                          <span className="mt-0.5 block truncate tabular text-[10px] text-faint">
                             {posRankLabel(p.position, p.posRank) ?? "—"} · {p.team ?? "FA"}
                             {bye ? ` · ${draftCopy.room.cols.bye} ${bye}` : ""}
                             {p.projected !== null ? ` · ${draftCopy.room.proj} ${p.projected.toFixed(1)}` : ""}
@@ -411,7 +411,7 @@ export function DraftRoom({
                           onClick={() => draft(p.id)}
                           disabled={pending || blocked}
                           title={blocked ? fill(draftCopy.room.limit, { n: String(limits[p.position]) }) : undefined}
-                          className="h-8 w-16 bg-accent font-display text-base font-extrabold uppercase text-accent-contrast disabled:opacity-30"
+                          className="h-8 w-16 bg-accent font-display text-base font-extrabold text-accent-contrast disabled:opacity-30"
                         >
                           {draftCopy.room.draft}
                         </button>
@@ -429,9 +429,9 @@ export function DraftRoom({
 
       {tab === "queue" ? (
         queue.length === 0 ? (
-          <p className="border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{draftCopy.room.queueEmpty}</p>
+          <p className="border border-dashed border-line px-4 py-8 text-center text-sm text-muted rounded-2xl">{draftCopy.room.queueEmpty}</p>
         ) : (
-          <ol aria-label={draftCopy.room.tabs.queue} className="divide-y divide-line border border-line">
+          <ol aria-label={draftCopy.room.tabs.queue} className="divide-y divide-line border border-line rounded-2xl overflow-hidden">
             {queue.map((id, i) => {
               const p = available.find((x) => x.id === id);
               const gone = drafted.has(id);
@@ -440,17 +440,17 @@ export function DraftRoom({
                   <span className="score w-6 text-center text-lg text-faint">{i + 1}</span>
                   {p ? <PlayerPhoto id={p.id} name={p.name} team={p.team} position={p.position} size={30} badge={false} /> : null}
                   <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold", gone && "line-through")}>{p?.name ?? id}</span>
-                  <button type="button" onClick={() => moveQueue(id, -1)} aria-label="Move up" className="h-8 w-8 border border-line text-muted">
+                  <button type="button" onClick={() => moveQueue(id, -1)} aria-label="Move up" className="h-8 w-8 border border-line text-muted rounded-2xl">
                     ↑
                   </button>
-                  <button type="button" onClick={() => moveQueue(id, 1)} aria-label="Move down" className="h-8 w-8 border border-line text-muted">
+                  <button type="button" onClick={() => moveQueue(id, 1)} aria-label="Move down" className="h-8 w-8 border border-line text-muted rounded-2xl">
                     ↓
                   </button>
                   <button type="button" onClick={() => toggleQueue(id)} aria-label={draftCopy.room.remove} className="h-8 w-8 text-faint hover:text-text">
                     ✕
                   </button>
                   {canPick && !gone ? (
-                    <button type="button" onClick={() => draft(id)} disabled={pending} className="h-8 bg-accent px-3 font-display text-base font-extrabold uppercase text-accent-contrast">
+                    <button type="button" onClick={() => draft(id)} disabled={pending} className="h-8 bg-accent px-3 font-display text-base font-extrabold text-accent-contrast">
                       {draftCopy.room.draft}
                     </button>
                   ) : null}
@@ -499,9 +499,9 @@ function PickRibbon({
               i === 0 ? "border-text bg-text text-bg" : me ? "border-accent bg-accent/15" : "border-line bg-surface",
             )}
           >
-            <span className={cn("font-mono text-[9px] font-bold", i === 0 ? "text-bg" : me ? "text-accent" : "text-faint")}>{overall}</span>
+            <span className={cn("tabular text-[9px] font-bold", i === 0 ? "text-bg" : me ? "text-accent" : "text-faint")}>{overall}</span>
             {t ? <TeamLogo emoji={t.emoji} color={t.color} size={26} label={t.name} /> : null}
-            <span className={cn("max-w-12 truncate font-mono text-[9px] font-bold uppercase", i === 0 ? "text-bg" : me ? "text-accent" : "text-muted")}>
+            <span className={cn("max-w-12 truncate tabular text-[9px] font-bold", i === 0 ? "text-bg" : me ? "text-accent" : "text-muted")}>
               {me ? "YOU" : isBot(teamId) ? "BOT" : (t?.name ?? "").slice(0, 6)}
             </span>
           </li>
@@ -513,11 +513,11 @@ function PickRibbon({
 
 function JustPicked({ pick, team }: { pick: DraftPick | null; team: RoomTeam | undefined }) {
   if (!pick) {
-    return <p className="border border-dashed border-line px-3 py-3 text-center font-mono text-[11px] uppercase tracking-wider text-faint">{draftCopy.room.noPicksYet}</p>;
+    return <p className="border border-dashed border-line px-3 py-3 text-center tabular text-[11px] text-faint rounded-2xl">{draftCopy.room.noPicksYet}</p>;
   }
   const line = draftPickLine(String(pick.overall), { team: team?.name ?? "", player: pick.name, overall: pick.overall, rank: pick.rank, auto: pick.auto });
   return (
-    <section key={pick.overall} className="animate-slam flex items-center gap-3 border border-line border-l-4 bg-surface p-3" style={{ borderLeftColor: team?.color }}>
+    <section key={pick.overall} className="animate-slam flex items-center gap-3 border border-line border-l-4 bg-surface p-3 rounded-2xl" style={{ borderLeftColor: team?.color }}>
       <PlayerPhoto id={pick.playerId} name={pick.name} team={pick.team} position={pick.position} size={60} />
       <div className="min-w-0 flex-1">
         <p className="chyron text-accent">
@@ -555,7 +555,7 @@ function MyTeam({
           const lim = limits[p];
           const full = lim !== null && lim !== undefined && (counts[p] ?? 0) >= lim;
           return (
-            <span key={p} className={cn("border px-2 py-1 font-mono text-[11px] font-bold uppercase", full ? "border-danger/60 text-danger" : "border-line text-muted")}>
+            <span key={p} className={cn("border px-2 py-1 tabular text-[11px] font-bold", full ? "border-danger/60 text-danger" : "border-line text-muted")}>
               {p === "DST" ? "D/ST" : p} {counts[p] ?? 0}
               {lim ? `/${lim}` : ""}
             </span>
@@ -568,15 +568,15 @@ function MyTeam({
           {[...new Set(open)].join(" · ")}
         </p>
       ) : null}
-      <ul className="divide-y divide-line border border-line">
+      <ul className="divide-y divide-line border border-line rounded-2xl overflow-hidden">
         {filled.map((f, i) => (
           <li key={i} className="flex items-center gap-3 px-3 py-2">
-            <span className="w-10 font-mono text-[11px] font-bold uppercase text-faint">{SLOT_SHORT[f.slot]}</span>
+            <span className="w-10 tabular text-[11px] font-bold text-faint">{SLOT_SHORT[f.slot]}</span>
             {f.player ? (
               <>
                 <PlayerPhoto id={f.player.playerId} name={f.player.name} team={f.player.team} position={f.player.position} size={30} badge={false} />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{f.player.name}</span>
-                <span className="font-mono text-[11px] text-faint">#{f.player.overall}</span>
+                <span className="tabular text-[11px] text-faint">#{f.player.overall}</span>
               </>
             ) : (
               <span className="text-sm text-faint">—</span>
@@ -619,7 +619,7 @@ function Board({
             {teamOrder.map((id) => {
               const t = teamById.get(id);
               return (
-                <th key={id} className={cn("w-24 min-w-24 truncate px-1 pb-1 text-left font-mono text-[10px] font-bold uppercase", id === myTeamId ? "text-accent" : "text-muted")}>
+                <th key={id} className={cn("w-24 min-w-24 truncate px-1 pb-1 text-left tabular text-[10px] font-bold", id === myTeamId ? "text-accent" : "text-muted")}>
                   {t?.emoji} {t?.name}
                 </th>
               );
@@ -646,12 +646,12 @@ function Board({
                           <PlayerPhoto id={p.playerId} name={p.name} team={p.team} position={p.position} size={18} badge={false} />
                           <span className="truncate font-bold">{p.name.split(" ").slice(-1)[0]}</span>
                         </span>
-                        <span className="font-mono text-[9px] font-bold opacity-70">
+                        <span className="tabular text-[9px] font-bold opacity-70">
                           {p.position} · {overall}
                         </span>
                       </>
                     ) : (
-                      <span className="font-mono text-[10px] text-faint">{overall}</span>
+                      <span className="tabular text-[10px] text-faint">{overall}</span>
                     )}
                   </td>
                 );

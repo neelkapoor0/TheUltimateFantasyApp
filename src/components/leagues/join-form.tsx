@@ -27,7 +27,7 @@ export function JoinForm({ code }: { code?: string }) {
             spellCheck={false}
             maxLength={12}
             placeholder="ABCD2345"
-            className="text-center font-mono text-xl tracking-[0.3em] uppercase"
+            className="text-center tabular text-xl tracking-[0.3em]"
             defaultValue={state.values?.code}
             aria-invalid={!!state.fieldErrors?.code}
             aria-describedby="code-error"

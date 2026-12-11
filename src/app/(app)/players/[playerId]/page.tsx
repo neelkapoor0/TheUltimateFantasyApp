@@ -69,7 +69,7 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
               {player.jersey_number ? ` · #${player.jersey_number}` : ""}
             </span>
           </div>
-          <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-tight drop-shadow">{player.full_name}</h1>
+          <h1 className="font-display text-4xl font-bold leading-none tracking-tight drop-shadow">{player.full_name}</h1>
           {ins.rank ? (
             <p className="flex flex-wrap items-center gap-2">
               <Tag tone="accent">{fill(insightsCopy.vibes.rank, { pos: posRankLabel(player.position, ins.rank.posRank) ?? player.position, overall: String(ins.rank.overall) })}</Tag>
@@ -119,7 +119,7 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
                     <span className={o.mine ? "font-semibold text-accent" : "text-muted"}>{o.mine ? "Your team" : o.team.name}</span>
                   </span>
                 ) : (
-                  <Link href={`/leagues/${o.leagueId}/players?q=${encodeURIComponent(player.full_name)}`} className="rounded-sm bg-accent/15 px-3 py-1 text-xs font-bold text-accent">
+                  <Link href={`/leagues/${o.leagueId}/players?q=${encodeURIComponent(player.full_name)}`} className="rounded-xl bg-accent/15 px-3 py-1 text-xs font-bold text-accent">
                     Available
                   </Link>
                 )}
@@ -162,7 +162,7 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
                     {g.opponent ? `${c.vs} ${g.opponent}` : "–"}
                     <span className="ml-2 font-normal text-muted">{summarizeLine(g.stats, player.position)}</span>
                   </span>
-                  <span className="mt-1 block h-1 overflow-hidden rounded-sm bg-surface-3">
+                  <span className="mt-1 block h-1 overflow-hidden rounded-xl bg-surface-3">
                     <span
                       className={`block h-full rounded-sm ${points[i] === best && best > 0 ? "bg-gold" : "bg-accent/70"}`}
                       style={{ width: `${best > 0 ? Math.max(3, (Math.max(0, points[i]) / best) * 100) : 0}%` }}
@@ -187,7 +187,7 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
   return (
     <div className="rounded-2xl border border-line bg-surface/90 p-2.5 text-center sheen">
       <p className={`score text-2xl ${accent ? "text-accent" : ""}`}>{value}</p>
-      <p className="mt-1 text-[10px] font-semibold uppercase leading-tight tracking-wide text-muted">{label}</p>
+      <p className="mt-1 text-[10px] font-semibold leading-tight text-muted">{label}</p>
     </div>
   );
 }
@@ -211,7 +211,7 @@ function Vibes({ ins }: { ins: PlayerInsights }) {
       </div>
       {x ? (
         <>
-          <div className="grid grid-cols-3 gap-px overflow-hidden border border-line bg-line">
+          <div className="grid grid-cols-3 gap-px overflow-hidden border border-line bg-line rounded-2xl">
             <VibeStat label={v.last3} value={x.last3.toFixed(1)} tone={ins.heat.heat === "hot" ? "text-hot" : ins.heat.heat === "cold" ? "text-cold" : ""} />
             <VibeStat label={v.floor} value={x.floor.toFixed(1)} />
             <VibeStat label={v.ceiling} value={x.ceiling.toFixed(1)} />

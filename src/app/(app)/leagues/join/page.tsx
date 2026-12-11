@@ -12,7 +12,7 @@ export default function JoinLeaguePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{leagueCopy.join.title}</h1>
+        <h1 className="font-display text-[2rem] font-bold leading-none tracking-tight">{leagueCopy.join.title}</h1>
         <p className="text-muted">{leagueCopy.join.subtitle}</p>
       </div>
       <Suspense fallback={<PageSkeleton />}>

@@ -6,6 +6,7 @@ import { signOut } from "@/server/actions/auth";
 import { Authed } from "@/components/shell/authed";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { ThemeSwitch } from "@/components/profile/theme-switch";
 import { Card } from "@/components/ui/card";
 import { Button, buttonClasses } from "@/components/ui/button";
 
@@ -16,7 +17,7 @@ const TIME_ZONES = Intl.supportedValuesOf("timeZone");
 export default function ProfilePage() {
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[2rem] font-bold uppercase leading-none tracking-tight">{copy.profile.title}</h1>
+      <h1 className="headline text-4xl">{copy.profile.title}</h1>
       <Suspense fallback={<PageSkeleton />}>
         <Authed>
           {(user) => (
@@ -34,6 +35,9 @@ export default function ProfilePage() {
                     isTeen: user.isTeen,
                   }}
                 />
+              </Card>
+              <Card>
+                <ThemeSwitch />
               </Card>
               {user.isAdmin ? (
                 <Link href="/admin" className={buttonClasses("secondary", "lg")}>

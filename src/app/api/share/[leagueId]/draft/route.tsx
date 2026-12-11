@@ -1,10 +1,9 @@
 import { draftCopy } from "@/copy/draft";
 import { draftGrades } from "@/domain/draft";
 import { getCurrentUser } from "@/server/auth";
-import { getBranding } from "@/server/branding";
 import { getDraft } from "@/server/draft";
 import { getLeague } from "@/server/leagues";
-import { Emoji, shareCard } from "@/server/share-card";
+import { Emoji, shareCard, SHARE_ACCENT } from "@/server/share-card";
 
 /** Every team's draft grade as a shareable image, once the draft is done. Members only. */
 export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leagueId]/draft">) {
@@ -12,11 +11,11 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/share/[leag
   if (!user) return new Response("Sign in first.", { status: 401 });
   const { leagueId } = await ctx.params;
   const league = await getLeague(leagueId, user);
-  const [draft, branding] = await Promise.all([getDraft(league), getBranding()]);
+  const draft = await getDraft(league);
   const picks = draft?.picks ?? [];
   if (!draft || draft.clock.status !== "complete" || picks.length === 0) return new Response("No draft grades yet.", { status: 404 });
   const grades = draftGrades(picks.map((p) => ({ teamId: p.teamId, overall: p.overall, value: p.value })));
-  const color = (grade: string) => (grade.startsWith("A") ? branding.accent : grade.startsWith("B") ? "#3ddc84" : grade.startsWith("C") ? "#ffd60a" : "#ff5c5c");
+  const color = (grade: string) => (grade.startsWith("A") ? SHARE_ACCENT : grade.startsWith("B") ? "#3ddc84" : grade.startsWith("C") ? "#ffd60a" : "#ff5c5c");
   return shareCard({
     kicker: league.name,
     title: draftCopy.recap.grades,

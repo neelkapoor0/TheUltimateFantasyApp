@@ -28,10 +28,10 @@ export function WinChanceBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="flex h-2 gap-0.5 overflow-hidden bg-surface-3"
+        className="flex h-2.5 gap-1 overflow-hidden rounded-full bg-surface-3"
       >
-        <span className="h-full transition-[width] duration-700" style={{ width: `${pct}%`, background: homeColor }} />
-        <span className="h-full flex-1" style={{ background: awayColor }} />
+        <span className="h-full rounded-full transition-[width] duration-700" style={{ width: `${pct}%`, background: homeColor }} />
+        <span className="h-full flex-1 rounded-full" style={{ background: awayColor }} />
       </div>
     </div>
   );

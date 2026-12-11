@@ -140,7 +140,7 @@ export function LineupEditor({
           p && flagged === p.playerId && "bg-danger/10",
         )}
       >
-        <span className="w-12 shrink-0 text-center text-[11px] font-bold uppercase text-faint">{SLOT_SHORT[row.slot]}</span>
+        <span className="w-12 shrink-0 text-center text-[11px] font-bold text-faint">{SLOT_SHORT[row.slot]}</span>
         {p ? (
           <PlayerLine
             id={p.playerId}
@@ -157,7 +157,7 @@ export function LineupEditor({
         {p ? (
           <span className="w-12 text-right text-sm tabular-nums">
             <span className="block font-semibold">{formatPoints(p.locked ? p.points : p.projected)}</span>
-            <span className="block text-[10px] uppercase text-faint">{p.locked ? seasonCopy.lineup.points : seasonCopy.lineup.projected}</span>
+            <span className="block text-[10px] text-faint">{p.locked ? seasonCopy.lineup.points : seasonCopy.lineup.projected}</span>
           </span>
         ) : null}
         {editable ? (

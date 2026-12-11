@@ -32,7 +32,7 @@ export function ShareButton({ href, filename, label = "Share", className }: { hr
       type="button"
       onClick={share}
       disabled={busy}
-      className={cn("inline-flex h-8 items-center gap-1.5 border border-line bg-surface-2 px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-text hover:border-accent", className)}
+      className={cn("inline-flex h-8 items-center gap-1.5 border border-line bg-surface-2 px-3 tabular text-[11px] font-bold text-text hover:border-accent rounded-2xl", className)}
     >
       <span aria-hidden>↗</span>
       {busy ? "…" : label}

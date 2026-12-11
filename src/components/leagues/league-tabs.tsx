@@ -18,7 +18,7 @@ export function LeagueTabs({ tabs }: { tabs: Array<{ href: string; label: string
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex h-10 items-center whitespace-nowrap font-display text-lg font-extrabold uppercase tracking-wide transition",
+                  "relative inline-flex h-10 items-center whitespace-nowrap font-display text-lg font-extrabold transition",
                   active ? "text-text after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-accent" : "text-faint hover:text-text",
                 )}
               >

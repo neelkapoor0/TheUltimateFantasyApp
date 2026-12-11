@@ -117,7 +117,7 @@ async function Team({
       {commish ? (
         <Card className="space-y-3">
           <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-faint">{seasonCopy.roster.commishOnly}</p>
+            <p className="text-xs font-bold text-faint">{seasonCopy.roster.commishOnly}</p>
             <CardTitle>{seasonCopy.roster.add}</CardTitle>
           </div>
           <form className="flex gap-2" action={`/leagues/${league.id}/teams/${team.id}`}>

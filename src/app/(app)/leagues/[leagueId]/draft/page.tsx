@@ -162,7 +162,7 @@ async function Lobby({ league, draft, timeZone }: { league: LeagueDetail; draft:
                     <span className="block truncate text-sm font-semibold">{t.name}</span>
                     <span className="block truncate text-[11px] text-muted">{managed ? t.managers.map((m) => m.display_name).join(", ") : draftCopy.lobby.noManager}</span>
                   </span>
-                  {auto.has(t.id) || !managed ? <span className="shrink-0 rounded-sm bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase text-gold">{draftCopy.lobby.autopilot}</span> : null}
+                  {auto.has(t.id) || !managed ? <span className="shrink-0 rounded-xl bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">{draftCopy.lobby.autopilot}</span> : null}
                 </div>
                 {canToggle || league.isAdmin ? (
                   <div className="flex items-center justify-end gap-1 pl-7">
@@ -227,7 +227,7 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
               <Card key={label} className="space-y-1 p-3">
                 <p className={cn("chyron", tone)}>{label}</p>
                 <PlayerPhoto id={p.playerId} name={p.name} team={p.team} position={p.position} size={48} />
-                <p className="font-display text-lg font-semibold uppercase leading-tight">{p.name}</p>
+                <p className="font-display text-lg font-semibold leading-tight">{p.name}</p>
                 <p className="text-xs text-muted">
                   {team(p.teamId)?.name} · {fill(draftCopy.recap.valueLine, { player: "", overall: String(p.overall), rank: String(p.rank) }).trim()}
                 </p>
@@ -243,7 +243,7 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
             {draft?.clock.status === "complete" ? <ShareButton href={`/api/share/${league.id}/draft`} filename="draft-grades.png" label="Share" /> : null}
           </div>
           <p className="text-xs text-faint">{draftCopy.recap.gradesHint}</p>
-          <ol className="divide-y divide-line border border-line">
+          <ol className="divide-y divide-line border border-line rounded-2xl overflow-hidden">
             {grades.map((g) => {
               const t = team(g.teamId);
               if (!t) return null;
@@ -252,10 +252,10 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
                   <GradeBadge grade={g.grade} />
                   <TeamLogo emoji={t.logo_emoji} color={t.logo_color} size={28} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-lg font-extrabold uppercase leading-tight">{t.name}</span>
+                    <span className="block truncate font-display text-lg font-extrabold leading-tight">{t.name}</span>
                     <span className="block truncate text-xs text-muted">{draftCopy.recap.gradeLines[g.grade[0] as keyof typeof draftCopy.recap.gradeLines]}</span>
                   </span>
-                  <span className={cn("font-mono text-xs font-bold", g.overExpected >= 0 ? "text-success" : "text-danger")}>
+                  <span className={cn("tabular text-xs font-bold", g.overExpected >= 0 ? "text-success" : "text-danger")}>
                     {g.overExpected >= 0 ? "+" : ""}
                     {g.overExpected.toFixed(1)}
                   </span>

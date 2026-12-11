@@ -4,7 +4,7 @@
  * literal `process.env.NAME` expressions (no dynamic lookups).
  */
 
-const DEFAULT_ACCENT = "#c6ff00";
+const DEFAULT_ACCENT = "#6c3bff";
 
 function hexOrDefault(value: string | undefined, fallback: string): string {
   return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;

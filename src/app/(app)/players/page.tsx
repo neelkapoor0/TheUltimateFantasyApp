@@ -58,7 +58,7 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
     return `/players${s ? `?${s}` : ""}`;
   };
   const chip = (active: boolean) =>
-    cn("inline-flex h-9 items-center rounded-sm px-4 text-sm font-semibold transition", active ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text");
+    cn("inline-flex h-9 items-center rounded-xl px-4 text-sm font-semibold transition", active ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text");
 
   return (
     <div className="space-y-4">
@@ -102,13 +102,13 @@ async function Players({ searchParams }: { searchParams: Promise<Record<string, 
       </nav>
 
       <div className="flex items-center justify-between gap-2">
-        <nav aria-label="Sort" className="flex rounded-sm bg-surface-2 p-1">
+        <nav aria-label="Sort" className="flex rounded-xl bg-surface-2 p-1">
           {PLAYER_SORTS.map((s) => (
             <Link
               key={s}
               href={href({ sort: s, page: 0 })}
               aria-current={sort === s ? "true" : undefined}
-              className={cn("rounded-sm px-3 py-1.5 text-xs font-bold uppercase tracking-wide", sort === s ? "bg-accent text-accent-contrast" : "text-muted")}
+              className={cn("rounded-xl px-3 py-1.5 text-xs font-bold", sort === s ? "bg-accent text-accent-contrast" : "text-muted")}
             >
               {playerCopy.sort[s]}
             </Link>

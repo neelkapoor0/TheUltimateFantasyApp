@@ -56,7 +56,7 @@ export function PlayerRow({
         </span>
         <span className="shrink-0 text-right">
           <span className="score block text-xl">{value}</span>
-          <span className="block text-[10px] font-semibold uppercase tracking-wide text-faint">{valueLabel}</span>
+          <span className="block text-[10px] font-semibold text-faint">{valueLabel}</span>
           {sub ? <span className="block text-[10px] text-faint">{sub}</span> : null}
         </span>
       </Link>

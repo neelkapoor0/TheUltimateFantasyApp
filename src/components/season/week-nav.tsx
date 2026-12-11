@@ -18,7 +18,7 @@ export function WeekNav({
   const i = weeks.indexOf(week);
   const prev = i > 0 ? weeks[i - 1] : weeks.filter((w) => w < week).at(-1);
   const next = i >= 0 ? weeks[i + 1] : weeks.find((w) => w > week);
-  const arrow = "inline-flex h-9 w-9 items-center justify-center rounded-sm bg-surface-2 text-lg font-bold";
+  const arrow = "inline-flex h-9 w-9 items-center justify-center rounded-xl bg-surface-2 text-lg font-bold";
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
       {prev ? (

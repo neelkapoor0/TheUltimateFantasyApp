@@ -5,7 +5,7 @@ import { BottomNav } from "@/components/shell/bottom-nav";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-30 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-5">
           <BrandMark href="/home" />
         </div>

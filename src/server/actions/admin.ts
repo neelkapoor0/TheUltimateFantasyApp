@@ -28,7 +28,7 @@ export async function updateInstanceSettings(_prev: FormState, formData: FormDat
   const currencyName = optional(formData, "currencyName", 20);
 
   const fieldErrors: Record<string, string> = {};
-  if (accent && !/^#[0-9a-fA-F]{6}$/.test(accent)) fieldErrors.accentColor = "Use a hex color like #c6ff00.";
+  if (accent && !/^#[0-9a-fA-F]{6}$/.test(accent)) fieldErrors.accentColor = "Use a hex color like #6c3bff.";
   if (logoUrl && !/^(https:\/\/|\/)/.test(logoUrl)) fieldErrors.logoUrl = "Use an https:// URL or a /path.";
   if (appName && !isClean(appName)) fieldErrors.appName = copy.onboarding.errors.nameBlocked;
   if (currencyName && !isClean(currencyName)) fieldErrors.currencyName = copy.onboarding.errors.nameBlocked;

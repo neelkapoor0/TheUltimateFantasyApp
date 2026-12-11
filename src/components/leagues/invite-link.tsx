@@ -27,7 +27,7 @@ export function InviteLink({ url, code, leagueName }: { url: string; code: strin
         <span className="truncate text-sm text-muted" title={url}>
           {url.replace(/^https?:\/\//, "")}
         </span>
-        <span className="shrink-0 font-mono text-sm font-bold tracking-widest">{code}</span>
+        <span className="shrink-0 tabular text-sm font-bold">{code}</span>
       </div>
       <div className="flex gap-2">
         <Button type="button" variant="secondary" size="sm" className="flex-1" onClick={copyLink}>

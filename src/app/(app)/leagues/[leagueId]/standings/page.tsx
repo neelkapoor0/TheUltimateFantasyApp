@@ -37,7 +37,7 @@ async function Standings({ params }: { params: Promise<{ leagueId: string }> }) 
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface/90 sheen">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-line text-left text-[11px] font-bold uppercase tracking-wider text-faint">
+            <tr className="border-b border-line text-left text-[11px] font-bold text-faint">
               <th className="w-8 py-2 pl-3 text-right">#</th>
               <th className="py-2 pl-3">{seasonCopy.standings.team}</th>
               <th className="px-2 py-2 text-right">{seasonCopy.standings.record}</th>

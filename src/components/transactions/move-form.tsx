@@ -51,7 +51,7 @@ export function MoveForm({
     <details ref={details} className="group relative">
       <summary
         className={cn(
-          "inline-flex h-8 cursor-pointer list-none items-center rounded-sm px-3 text-xs font-bold uppercase tracking-wide transition [&::-webkit-details-marker]:hidden",
+          "inline-flex h-8 cursor-pointer list-none items-center rounded-xl px-3 text-xs font-bold transition [&::-webkit-details-marker]:hidden",
           kind === "add" ? "bg-accent text-accent-contrast" : "bg-gold/15 text-gold ring-1 ring-gold/40",
         )}
         aria-label={`${label} ${playerName}`}
@@ -66,7 +66,7 @@ export function MoveForm({
         <input type="hidden" name="teamId" value={teamId} />
         <input type="hidden" name="playerId" value={playerId} />
         <input type="hidden" name="back" value={back} />
-        <p className="font-display text-base font-semibold uppercase leading-tight">{playerName}</p>
+        <p className="font-display text-base font-semibold leading-tight">{playerName}</p>
         {roster.length > 0 ? (
           <label className="block space-y-1 text-xs font-semibold text-muted">
             <span>{rosterFull ? txCopy.players.dropRequired : txCopy.players.dropFor}</span>
