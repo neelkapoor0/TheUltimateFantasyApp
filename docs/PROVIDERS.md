@@ -23,6 +23,10 @@ Set `STATS_PROVIDER=tank01` and `TANK01_API_KEY` to enable it (adapter arrives i
 
 Unofficial endpoints from ESPN or undocumented Sleeper stat endpoints. They can change without notice, and ESPN's terms don't allow this use.
 
+## Player photos and team logos
+
+Headshots come from Sleeper's image CDN (keyed by the Sleeper player id we already store) and NFL logos from Sleeper's CDN, with ESPN's logo CDN as a backup. The server fetches each image once, caches it, and serves it from `/img/player/<id>` and `/img/team/<abbr>`. Missing photos get a drawn badge (initials on the team color). Only digit ids and real team codes are fetched, so the route can't be used as an open proxy.
+
 ## No betting data
 
 nflverse's schedule file also has betting columns (moneylines, spreads, totals). The importer reads a fixed list of schedule and score columns and never stores anything else. A test checks this. Projections and any "underdog" bonus in coin picks come only from our own model.

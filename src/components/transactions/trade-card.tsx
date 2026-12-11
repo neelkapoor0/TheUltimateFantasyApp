@@ -7,7 +7,7 @@ import type { TradeRow } from "@/server/transactions";
 import { cancelTrade, respondTrade, reviewTrade, voteTrade } from "@/server/actions/transactions";
 import { ActionButton } from "@/components/leagues/action-form";
 import { TeamLogo } from "@/components/leagues/team-logo";
-import { PositionBadge } from "@/components/players/player-badges";
+import { PlayerPhoto } from "@/components/media/player-photo";
 import type { TradeReceipt } from "@/server/insights";
 
 const STATUS_TONE: Record<TradeRow["status"], string> = {
@@ -92,7 +92,7 @@ export function TradeCard({
               <ul className="mb-2 space-y-1.5">
                 {gets.map((i) => (
                   <li key={i.playerId} className="flex min-w-0 items-center gap-2">
-                    <PositionBadge position={i.position} />
+                    <PlayerPhoto id={i.playerId} name={i.name} team={i.team} position={i.position} size={32} badge={false} />
                     <Link href={`/players/${i.playerId}`} className="line-clamp-2 min-w-0 break-words text-sm font-semibold leading-tight hover:underline">
                       {i.name}
                     </Link>

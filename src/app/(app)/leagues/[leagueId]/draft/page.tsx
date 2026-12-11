@@ -21,6 +21,7 @@ import { BenchSizeForm } from "@/components/draft/bench-size-form";
 import { DraftTimeForm } from "@/components/draft/draft-time-form";
 import { ActionButton } from "@/components/leagues/action-form";
 import { TeamLogo } from "@/components/leagues/team-logo";
+import { PlayerPhoto } from "@/components/media/player-photo";
 import { PositionBadge } from "@/components/players/player-badges";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { buttonClasses } from "@/components/ui/button";
@@ -225,6 +226,7 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
             p ? (
               <Card key={label} className="space-y-1 p-3">
                 <p className={cn("chyron", tone)}>{label}</p>
+                <PlayerPhoto id={p.playerId} name={p.name} team={p.team} position={p.position} size={48} />
                 <p className="font-display text-lg font-semibold uppercase leading-tight">{p.name}</p>
                 <p className="text-xs text-muted">
                   {team(p.teamId)?.name} · {fill(draftCopy.recap.valueLine, { player: "", overall: String(p.overall), rank: String(p.rank) }).trim()}
@@ -279,7 +281,8 @@ function Recap({ league, draft }: { league: LeagueDetail; draft: DraftInfo | nul
                 {mine.map((p) => (
                   <li key={p.overall} className="flex items-center gap-2 text-sm">
                     <span className="score w-6 text-right text-xs text-faint">{p.overall}</span>
-                    <PositionBadge position={p.position} />
+                    <PlayerPhoto id={p.playerId} name={p.name} team={p.team} position={p.position} size={24} badge={false} />
+                    <PositionBadge position={p.position} className="h-[18px] min-w-0 px-1 text-[10px]" />
                     <span className="truncate">{p.name}</span>
                   </li>
                 ))}

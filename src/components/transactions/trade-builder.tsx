@@ -8,6 +8,7 @@ import { idleState } from "@/server/actions/form-state";
 import { proposeTrade } from "@/server/actions/transactions";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { PlayerPhoto } from "@/components/media/player-photo";
 import { InjuryBadge, PositionBadge } from "@/components/players/player-badges";
 
 export interface BuilderPlayer {
@@ -77,7 +78,8 @@ export function TradeBuilder({
               <li key={p.id}>
                 <label className={cn("flex cursor-pointer items-center gap-2 px-2.5 py-2 transition", on ? "bg-accent/10" : "hover:bg-surface-2")}>
                   <input type="checkbox" name={name} value={p.id} checked={on} onChange={() => toggle(picked, update, p.id)} className="size-4 accent-[var(--accent)]" />
-                  <PositionBadge position={p.position} />
+                  <PlayerPhoto id={p.id} name={p.name} team={p.team} position={p.position} size={32} badge={false} />
+                  <PositionBadge position={p.position} className="h-[18px] min-w-0 px-1 text-[10px]" />
                   <span className="flex min-w-0 flex-1 items-center gap-1.5">
                     <span className="truncate text-sm font-semibold">{p.name}</span>
                     <InjuryBadge status={p.injuryStatus ?? null} />

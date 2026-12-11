@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { insightsCopy } from "@/copy/insights";
 import { cn } from "@/lib/cn";
+import { PlayerPhoto } from "@/components/media/player-photo";
+import { TeamLogo } from "@/components/leagues/team-logo";
 import type { FeedCard } from "@/server/insights";
 
 const EDGE: Record<FeedCard["tone"], string> = {
@@ -35,7 +37,13 @@ export function ForYou({ cards }: { cards: FeedCard[] }) {
               className={cn("flex h-full flex-col justify-between gap-3 border border-line border-t-4 bg-surface p-4 transition hover:bg-surface-2", EDGE[c.tone])}
             >
               <span className="chyron truncate text-faint">{c.kicker}</span>
-              {c.big ? <span className={cn("score text-5xl leading-none", BIG[c.tone])}>{c.big}</span> : null}
+              {c.big || c.media ? (
+                <span className="flex items-center gap-3">
+                  {c.media?.kind === "player" ? <PlayerPhoto id={c.media.id} name={c.media.name} team={c.media.team} position={c.media.position} size={56} /> : null}
+                  {c.media?.kind === "fantasy" ? <TeamLogo emoji={c.media.emoji} color={c.media.color} size={56} label={c.media.name} /> : null}
+                  {c.big ? <span className={cn("score text-5xl leading-none", BIG[c.tone])}>{c.big}</span> : null}
+                </span>
+              ) : null}
               <span>
                 <span className="block font-display text-xl font-extrabold uppercase leading-tight">{c.title}</span>
                 {c.sub ? <span className="mt-1 block text-xs text-muted">{c.sub}</span> : null}

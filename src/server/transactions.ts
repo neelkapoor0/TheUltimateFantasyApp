@@ -198,6 +198,8 @@ export interface MoveItem {
   playerId: string;
   name: string;
   position: Position | null;
+  /** NFL team, for the face and logo. */
+  team: string | null;
   from: string | null;
   to: string | null;
 }
@@ -215,7 +217,7 @@ export async function recentMoves(seasonId: string, limit = 12): Promise<MoveRow
   const supabase = await createClient();
   const { data } = await supabase
     .from("transactions")
-    .select("id, kind, team_id, other_team_id, coins, created_at, items:transaction_items(player_id, from_team_id, to_team_id, player:nfl_players(full_name, position))")
+    .select("id, kind, team_id, other_team_id, coins, created_at, items:transaction_items(player_id, from_team_id, to_team_id, player:nfl_players(full_name, position, team))")
     .eq("season_id", seasonId)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -226,7 +228,7 @@ export async function recentMoves(seasonId: string, limit = 12): Promise<MoveRow
     other_team_id: string | null;
     coins: number | null;
     created_at: string;
-    items: Array<{ player_id: string; from_team_id: string | null; to_team_id: string | null; player: { full_name: string; position: Position } | null }>;
+    items: Array<{ player_id: string; from_team_id: string | null; to_team_id: string | null; player: { full_name: string; position: Position; team: string | null } | null }>;
   };
   return ((data ?? []) as unknown as Row[]).map((r) => ({
     id: r.id,
@@ -235,7 +237,7 @@ export async function recentMoves(seasonId: string, limit = 12): Promise<MoveRow
     otherTeamId: r.other_team_id,
     coins: r.coins,
     createdAt: r.created_at,
-    items: r.items.map((i) => ({ playerId: i.player_id, name: i.player?.full_name ?? i.player_id, position: i.player?.position ?? null, from: i.from_team_id, to: i.to_team_id })),
+    items: r.items.map((i) => ({ playerId: i.player_id, name: i.player?.full_name ?? i.player_id, position: i.player?.position ?? null, team: i.player?.team ?? null, from: i.from_team_id, to: i.to_team_id })),
   }));
 }
 

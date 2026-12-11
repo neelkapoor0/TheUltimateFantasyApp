@@ -15,6 +15,7 @@ import { posRankLabel } from "@/domain/rankings";
 import { Tag } from "@/components/ui/tag";
 import { Meter } from "@/components/insights/stat-section";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { PlayerPhoto } from "@/components/media/player-photo";
 import { InjuryBadge, PositionBadge } from "@/components/players/player-badges";
 import { TeamLogo } from "@/components/leagues/team-logo";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -52,7 +53,7 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-line sheen" style={{ background: `linear-gradient(140deg, ${color}cc, ${color}33 55%, transparent 85%)` }}>
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] text-white shadow-lg" style={{ background: `linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 55%, #0b0b1a))` }}>
         <div aria-hidden className="stripes absolute inset-0" />
         {player.jersey_number ? (
           <span aria-hidden className="score absolute -right-2 -top-4 text-[9rem] text-white/10">
@@ -60,6 +61,7 @@ async function Player({ params }: { params: Promise<{ playerId: string }> }) {
           </span>
         ) : null}
         <div className="relative space-y-3 p-5">
+          <PlayerPhoto id={player.id} name={player.full_name} team={player.team} position={player.position} size={96} className="float-right ml-3 drop-shadow-lg" />
           <div className="flex items-center gap-2">
             <PositionBadge position={player.position} />
             <span className="chyron text-white/80">

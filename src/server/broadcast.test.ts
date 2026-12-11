@@ -16,7 +16,7 @@ describe("moveSentence", () => {
   const names: Record<string, string> = { a: "Gridiron Gang", b: "Sunday Scaries" };
   const teamName = (id: string) => names[id];
   const base: Omit<MoveRow, "kind"> = { id: "m1", teamId: "a", otherTeamId: null, coins: null, createdAt: "", items: [] };
-  const item = (name: string, from: string | null, to: string | null) => ({ playerId: name, name, position: null, from, to });
+  const item = (name: string, from: string | null, to: string | null) => ({ playerId: name, name, position: null, team: null, from, to });
 
   it("describes adds, drops, claims and trades with the right names", () => {
     const add = moveSentence({ ...base, kind: "add", items: [item("Puka Nacua", null, "a"), item("Zay Flowers", "a", null)] }, teamName);

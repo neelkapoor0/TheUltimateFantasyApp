@@ -12,6 +12,7 @@ import type { DraftablePlayerRow, DraftPick, DraftSnapshot } from "@/server/draf
 import { draftOrder, rosterFill, type FillSlot } from "@/domain/draft";
 import { posRankLabel } from "@/domain/rankings";
 import type { Position } from "@/domain/settings/schema";
+import { PlayerPhoto } from "@/components/media/player-photo";
 import { PositionBadge, InjuryBadge } from "@/components/players/player-badges";
 import { TeamLogo } from "@/components/leagues/team-logo";
 
@@ -375,16 +376,19 @@ export function DraftRoom({
                   return (
                     <li key={p.id} className={cn("grid grid-cols-[2rem_1fr_3rem_2rem_auto] items-center gap-2 px-2 py-2", queue.includes(p.id) && "bg-gold/5")}>
                       <span className="score text-right text-lg text-faint">{p.rank ?? "–"}</span>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-1.5">
-                          <PositionBadge position={p.position} />
-                          <span className="truncate text-sm font-semibold">{p.name}</span>
-                          {p.injury ? <InjuryBadge status={p.injury} /> : null}
-                        </span>
-                        <span className="mt-0.5 block truncate font-mono text-[10px] uppercase tracking-wide text-faint">
-                          {posRankLabel(p.position, p.posRank) ?? "—"} · {p.team ?? "FA"}
-                          {bye ? ` · ${draftCopy.room.cols.bye} ${bye}` : ""}
-                          {p.projected !== null ? ` · ${draftCopy.room.proj} ${p.projected.toFixed(1)}` : ""}
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <PlayerPhoto id={p.id} name={p.name} team={p.team} position={p.position} size={36} />
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1.5">
+                            <PositionBadge position={p.position} className="h-[18px] min-w-0 px-1 text-[10px]" />
+                            <span className="truncate text-sm font-semibold">{p.name}</span>
+                            {p.injury ? <InjuryBadge status={p.injury} /> : null}
+                          </span>
+                          <span className="mt-0.5 block truncate font-mono text-[10px] uppercase tracking-wide text-faint">
+                            {posRankLabel(p.position, p.posRank) ?? "—"} · {p.team ?? "FA"}
+                            {bye ? ` · ${draftCopy.room.cols.bye} ${bye}` : ""}
+                            {p.projected !== null ? ` · ${draftCopy.room.proj} ${p.projected.toFixed(1)}` : ""}
+                          </span>
                         </span>
                       </span>
                       <span className="score text-right text-xl">{p.ppg !== null ? p.ppg.toFixed(1) : "–"}</span>
@@ -434,7 +438,7 @@ export function DraftRoom({
               return (
                 <li key={id} className={cn("flex items-center gap-2 px-2 py-2", gone && "opacity-40")}>
                   <span className="score w-6 text-center text-lg text-faint">{i + 1}</span>
-                  {p ? <PositionBadge position={p.position} /> : null}
+                  {p ? <PlayerPhoto id={p.id} name={p.name} team={p.team} position={p.position} size={30} badge={false} /> : null}
                   <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold", gone && "line-through")}>{p?.name ?? id}</span>
                   <button type="button" onClick={() => moveQueue(id, -1)} aria-label="Move up" className="h-8 w-8 border border-line text-muted">
                     ↑
@@ -514,6 +518,7 @@ function JustPicked({ pick, team }: { pick: DraftPick | null; team: RoomTeam | u
   const line = draftPickLine(String(pick.overall), { team: team?.name ?? "", player: pick.name, overall: pick.overall, rank: pick.rank, auto: pick.auto });
   return (
     <section key={pick.overall} className="animate-slam flex items-center gap-3 border border-line border-l-4 bg-surface p-3" style={{ borderLeftColor: team?.color }}>
+      <PlayerPhoto id={pick.playerId} name={pick.name} team={pick.team} position={pick.position} size={60} />
       <div className="min-w-0 flex-1">
         <p className="chyron text-accent">
           {draftCopy.room.justPicked} · R{pick.round} · #{pick.overall}
@@ -569,7 +574,7 @@ function MyTeam({
             <span className="w-10 font-mono text-[11px] font-bold uppercase text-faint">{SLOT_SHORT[f.slot]}</span>
             {f.player ? (
               <>
-                <PositionBadge position={f.player.position} />
+                <PlayerPhoto id={f.player.playerId} name={f.player.name} team={f.player.team} position={f.player.position} size={30} badge={false} />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{f.player.name}</span>
                 <span className="font-mono text-[11px] text-faint">#{f.player.overall}</span>
               </>
@@ -637,7 +642,10 @@ function Board({
                   >
                     {p ? (
                       <>
-                        <span className="block truncate font-bold">{p.name.split(" ").slice(-1)[0]}</span>
+                        <span className="flex items-center gap-1">
+                          <PlayerPhoto id={p.playerId} name={p.name} team={p.team} position={p.position} size={18} badge={false} />
+                          <span className="truncate font-bold">{p.name.split(" ").slice(-1)[0]}</span>
+                        </span>
                         <span className="font-mono text-[9px] font-bold opacity-70">
                           {p.position} · {overall}
                         </span>

@@ -209,7 +209,13 @@ export interface FeedCard {
   sub?: string;
   tone: "accent" | "hot" | "cold" | "gold" | "muted";
   href: string;
+  /** A face or logo to show on the card. */
+  media?: FeedMedia;
 }
+
+export type FeedMedia =
+  | { kind: "player"; id: string; name: string; team: string | null; position?: string }
+  | { kind: "fantasy"; emoji: string; color: string; name: string };
 
 /** Insight cards about my team in one league, most interesting first. */
 export async function forYouFeed(league: LeagueDetail): Promise<FeedCard[]> {
@@ -305,9 +311,10 @@ async function heatCards(league: LeagueDetail, teamId: string): Promise<FeedCard
   const flavor = flavorForReception(league.settings.scoring.points.rec);
   const [{ data: ranks }, { data: names }] = await Promise.all([
     supabase.from("player_ranks").select("player_id, vibes").eq("season", league.season).eq("flavor", flavor).in("player_id", ids),
-    supabase.from("nfl_players").select("id, full_name").in("id", ids),
+    supabase.from("nfl_players").select("id, full_name, team, position").in("id", ids),
   ]);
-  const name = new Map((names ?? []).map((n) => [n.id as string, n.full_name as string]));
+  const info = new Map((names ?? []).map((n) => [n.id as string, n as { id: string; full_name: string; team: string | null; position: string }]));
+  const name = new Map([...info].map(([id, n]) => [id, n.full_name]));
   const scored = (ranks ?? [])
     .map((r) => ({ id: r.player_id as string, v: r.vibes as Vibes | null, h: heat(r.vibes as Vibes | null) }))
     .filter((x) => x.h.heat && x.v);
@@ -328,6 +335,7 @@ async function heatCards(league: LeagueDetail, teamId: string): Promise<FeedCard
       sub: fill(kind === "hot" ? f.hotSub : f.coldSub, { last3: x.v.last3.toFixed(1), pct: `${Math.round(Math.abs(x.h.delta) * 100)}%` }),
       tone: kind,
       href: `/players/${x.id}`,
+      media: { kind: "player", id: x.id, name: name.get(x.id) ?? "?", team: info.get(x.id)?.team ?? null, position: info.get(x.id)?.position },
     });
   }
   return out;

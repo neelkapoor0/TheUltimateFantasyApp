@@ -57,6 +57,7 @@ If you enable AI on an instance used by minors, read Anthropic's usage policies 
 
 - Users can change their profile at any time, and (milestone 7) download their data or delete their account.
 - No ads, analytics, or third-party trackers are included.
+- Player headshots and NFL logos are fetched by the server (`/img/...`) and served from the app itself, so visitors' devices never contact Sleeper or ESPN.
 - `/privacy` is a plain-language privacy page template. If you run an instance, read it and adjust it.
 
 ## If you run an instance

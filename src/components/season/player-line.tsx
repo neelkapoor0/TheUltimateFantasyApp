@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { PlayerPhoto } from "@/components/media/player-photo";
 import { InjuryBadge, PositionBadge } from "@/components/players/player-badges";
 
 /** One player's name, position, team and game line. Server or client. */
@@ -21,13 +22,13 @@ export function PlayerLine({
   injuryStatus?: string | null;
   detail?: string | null;
   align?: "left" | "right";
-  /** Side-by-side rows: no position badge (the slot column shows it). */
+  /** Side-by-side rows: smaller photo, no position badge (the slot column shows it). */
   compact?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 items-center gap-2", align === "right" && "flex-row-reverse text-right", className)}>
-      {compact ? null : <PositionBadge position={position} />}
+    <div className={cn("flex min-w-0 items-center gap-2.5", align === "right" && "flex-row-reverse text-right", className)}>
+      <PlayerPhoto id={id} name={name} team={team} position={position} size={compact ? 32 : 40} badge={!compact} />
       <div className="min-w-0">
         <p className={cn("flex items-center gap-1 truncate text-sm font-semibold", align === "right" && "justify-end")}>
           <Link href={`/players/${id}`} className="truncate hover:underline">
@@ -35,9 +36,12 @@ export function PlayerLine({
           </Link>
           <InjuryBadge status={injuryStatus ?? null} />
         </p>
-        <p className="truncate text-xs text-muted">
-          {team ?? "FA"}
-          {detail ? ` · ${detail}` : ""}
+        <p className={cn("flex items-center gap-1.5 truncate text-xs text-muted", align === "right" && "justify-end")}>
+          {compact ? null : <PositionBadge position={position} className="h-[18px] min-w-0 px-1 text-[10px]" />}
+          <span className="truncate">
+            {team ?? "FA"}
+            {detail ? ` · ${detail}` : ""}
+          </span>
         </p>
       </div>
     </div>

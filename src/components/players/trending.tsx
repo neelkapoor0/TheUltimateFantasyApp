@@ -2,7 +2,7 @@ import Link from "next/link";
 import { playerCopy } from "@/copy/players";
 import { shortName } from "@/server/broadcast";
 import type { TrendingPlayer } from "@/server/players";
-import { PositionBadge } from "./player-badges";
+import { PlayerPhoto } from "@/components/media/player-photo";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
 
@@ -31,10 +31,10 @@ function List({ title, players, sign, tone }: { title: string; players: Trending
   return (
     <div className="min-w-0">
       <p className="chyron mb-1 text-faint">{title}</p>
-      <ol className="space-y-1">
+      <ol className="space-y-1.5">
         {players.map((p) => (
           <li key={p.id} className="flex min-w-0 items-center gap-1.5 text-sm">
-            <PositionBadge position={p.position} className="h-5 min-w-8 text-[10px]" />
+            <PlayerPhoto id={p.id} name={p.name} team={p.team} position={p.position} size={28} badge={false} />
             <Link href={`/players/${p.id}`} className="min-w-0 flex-1 truncate font-semibold hover:underline">
               {p.position === "DST" && p.team ? `${p.team} D/ST` : shortName(p.name)}
             </Link>
